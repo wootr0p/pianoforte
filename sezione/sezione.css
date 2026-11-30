@@ -1,0 +1,1133 @@
+.page-topbar {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding-top: calc(4px + env(safe-area-inset-top));
+}
+
+.page-topbar .topbar-title {
+  font-size: var(--step-0);
+  color: var(--ivory-soft);
+}
+
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 4px max(22px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+  font-size: 1.0625rem;
+  line-height: 1.62;
+}
+
+.page h1 {
+  margin: 8px 0 10px;
+  font-family: var(--serif);
+  font-size: clamp(2.6rem, 12vw, 3.8rem);
+  font-weight: 560;
+  font-variation-settings: 'opsz' 96;
+  line-height: 1;
+}
+
+.lead {
+  margin: 0 0 22px;
+  color: var(--ivory-soft);
+  font-size: 1.125rem;
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.toc a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(243, 235, 221, 0.09);
+  font-size: var(--step--1);
+  text-decoration: none;
+  color: var(--ivory);
+}
+
+.toc a:active {
+  background: var(--ivory-faint);
+}
+
+.page section {
+  scroll-margin-top: 16px;
+  margin-top: 52px;
+}
+
+.page h2 {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 7.5vw, 2.25rem);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 48;
+  line-height: 1.08;
+}
+
+.page h3 {
+  margin: 28px 0 8px;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.page p {
+  margin: 0 0 14px;
+}
+
+.page strong {
+  font-weight: 650;
+  color: #fff8ec;
+}
+
+.page a {
+  text-decoration-color: rgba(243, 235, 221, 0.45);
+  text-underline-offset: 3px;
+}
+
+.page .nota {
+  font-weight: 600;
+}
+
+.small {
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--ivory-soft);
+}
+
+/* ---------- Formula T T S ---------- */
+
+.formula {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.formula li {
+  display: grid;
+  place-items: center;
+  flex: 2;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--felt-deep);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+.formula li.s {
+  flex: 1;
+  background: transparent;
+  color: var(--ivory);
+  box-shadow: inset 0 0 0 1.5px rgba(243, 235, 221, 0.5);
+}
+
+/* ---------- Figure ---------- */
+
+.figure {
+  margin: 18px 0 20px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(20, 6, 13, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(243, 235, 221, 0.1);
+}
+
+.figure-small .kb {
+  --kb-h: min(36vw, 150px);
+  min-height: 120px;
+}
+
+.figure-small .kb-label {
+  bottom: 10px;
+}
+
+/* ---------- Esploratore ---------- */
+
+.explorer {
+  scroll-margin-top: 16px;
+}
+
+.explorer-head {
+  display: flex;
+  justify-content: center;
+}
+
+.key-picker {
+  display: flex;
+  gap: 6px;
+  margin: 14px -16px 0;
+  padding: 2px 16px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.key-picker::-webkit-scrollbar {
+  display: none;
+}
+
+.key-picker .chip {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.key-picker .chip > span {
+  min-width: 48px;
+}
+
+.explorer-title {
+  margin: 10px 0 14px;
+  text-align: center;
+}
+
+.explorer-name {
+  margin: 0 !important;
+  font-family: var(--serif);
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--key-text);
+}
+
+.explorer-sub {
+  margin: 2px 0 0 !important;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.explorer .kb {
+  --kb-h: min(50vw, 230px);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 8px;
+  margin: 16px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+}
+
+.step-note {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 5px;
+  border-radius: 4px 4px 7px 7px;
+  background: var(--ivory);
+  color: var(--felt-deep);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.step-note.is-black {
+  background: var(--ebony);
+  color: var(--ivory);
+  box-shadow: inset 0 0 0 1px rgba(243, 235, 221, 0.22);
+}
+
+.steps li:first-child .step-note,
+.steps li:last-child .step-note {
+  box-shadow: 0 0 0 2px var(--key);
+}
+
+.step-gap {
+  width: 16px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ivory-soft);
+}
+
+.step-gap.s {
+  color: var(--key-text);
+}
+
+.explorer > .btn {
+  width: 100%;
+}
+
+/* ---------- Tabella quanti e quali ---------- */
+
+.page h3#quanti-quali {
+  scroll-margin-top: 16px;
+}
+
+.sig-table {
+  width: 100%;
+  margin: 6px 0 14px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sig-table thead th {
+  padding: 0 0 6px;
+  text-align: left;
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--ivory-soft);
+}
+
+.sig-table tbody th,
+.sig-table td {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ivory-faint);
+  vertical-align: baseline;
+}
+
+.sig-table tr.group-start > * {
+  border-top: 1px solid rgba(243, 235, 221, 0.4);
+}
+
+.sig-table tbody th {
+  width: 4.2rem;
+  text-align: left;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: oklch(0.86 0.1 var(--chip-h));
+}
+
+.sig-table td:nth-child(2) {
+  width: 3.4rem;
+  font-weight: 700;
+}
+
+.sig-table td:nth-child(3) {
+  font-family: var(--serif);
+  font-weight: 700;
+  word-spacing: 0.15em;
+}
+
+.cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.order {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 6px !important;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.15rem;
+  word-spacing: 0.2em;
+}
+
+.order-label {
+  min-width: 4.6rem;
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--ivory-soft);
+  word-spacing: normal;
+}
+
+.order + p:not(.order) {
+  margin-top: 14px;
+}
+
+.tips {
+  margin: 0 0 14px;
+  padding-left: 1.1em;
+}
+
+.tips li {
+  margin-bottom: 10px;
+}
+
+.tips li::marker {
+  color: var(--key);
+}
+
+/* ---------- Circolo delle quinte ---------- */
+
+.circle-figure {
+  padding: 12px 10px 16px;
+}
+
+.circle {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+
+.circle > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.circle path {
+  cursor: pointer;
+  stroke: #1a0710;
+  stroke-width: 2;
+  transition: fill 150ms ease;
+}
+
+.w-major {
+  fill: oklch(0.78 0.11 var(--wh));
+}
+
+.w-minor {
+  fill: oklch(0.42 0.08 var(--wh));
+}
+
+.circle path.is-sel.w-major {
+  fill: oklch(0.88 0.13 var(--wh));
+}
+
+.circle path.is-sel.w-minor {
+  fill: oklch(0.52 0.11 var(--wh));
+}
+
+.c-major,
+.c-minor,
+.c-count {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.c-key {
+  pointer-events: auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--felt-deep);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 4.3vw, 1.2rem);
+  cursor: pointer;
+}
+
+.c-key[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.c-major.is-double .c-key {
+  font-size: clamp(0.72rem, 3.3vw, 0.92rem);
+  padding: 1px 3px;
+}
+
+.c-minor {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(0.66rem, 3vw, 0.85rem);
+  color: var(--ivory);
+  gap: 1px;
+}
+
+.c-minor.is-double {
+  font-size: clamp(0.56rem, 2.5vw, 0.72rem);
+}
+
+.c-count {
+  flex-direction: row;
+  gap: 3px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ivory-soft);
+  white-space: nowrap;
+}
+
+.c-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.c-center-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(1.4rem, 7vw, 1.9rem);
+  line-height: 1;
+  color: var(--key-text);
+}
+
+.c-center-sub {
+  margin-top: 3px;
+  font-size: 0.6875rem;
+  color: var(--ivory-soft);
+}
+
+.circle-caption {
+  margin: 14px 4px 0;
+  text-align: center;
+  font-size: var(--step--1);
+  line-height: 1.55;
+  color: var(--ivory-soft);
+}
+
+.circle-caption strong {
+  color: var(--ivory);
+}
+
+.circle-caption a {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+/* ---------- Accordi ---------- */
+
+.chords-title {
+  margin: 0 0 10px !important;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.2rem;
+}
+
+.chords {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.chord {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0 10px;
+  border-radius: 10px;
+  background: rgba(243, 235, 221, 0.07);
+}
+
+.chord-major {
+  background: oklch(0.8 0.11 var(--chip-h));
+  color: var(--felt-deep);
+}
+
+.chord-roman {
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.chord-name {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(0.78rem, 3.6vw, 1.05rem);
+  white-space: nowrap;
+}
+
+.chord-dim {
+  box-shadow: inset 0 0 0 1px rgba(243, 235, 221, 0.3);
+  background: transparent;
+}
+
+.cta {
+  width: 100%;
+  margin: 10px 0 4px;
+  text-decoration: none;
+}
+
+/* ---------- Aggiunte: consigli dell'Handbook ---------- */
+
+.credit {
+  margin: -10px 0 22px !important;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.tip {
+  margin: 18px 0 !important;
+  padding: 12px 14px;
+  border-left: 3px solid var(--key);
+  border-radius: 0 10px 10px 0;
+  background: rgba(243, 235, 221, 0.06);
+}
+
+/* le quattro sequenze da memorizzare */
+.sequences {
+  margin: 6px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.sequences li {
+  display: grid;
+  grid-template-columns: 8.2rem 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ivory-faint);
+}
+
+.seq-label {
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.seq {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.1rem;
+  word-spacing: 0.2em;
+}
+
+/* passi numerati: qui l'ordine conta */
+.routine {
+  margin: 4px 0 18px;
+  padding-left: 1.4em;
+}
+
+.routine li {
+  margin-bottom: 6px;
+  padding-left: 4px;
+}
+
+.routine li::marker {
+  font-family: var(--serif);
+  font-weight: 700;
+  color: var(--key);
+}
+
+.practice {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.practice li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ivory-faint);
+}
+
+.practice li strong {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+/* formule degli accordi a numeri */
+.triads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.triads li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(243, 235, 221, 0.07);
+}
+
+.triads span {
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.triads b {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  word-spacing: 0.15em;
+}
+
+/* numeri della scala */
+.numbers-title {
+  margin: 0 0 10px !important;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.2rem;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.numbers li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.numbers .num {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--key-text);
+  white-space: nowrap;
+}
+
+.numbers .num small {
+  margin: 0 1px;
+  font-size: 0.8em;
+  opacity: 0.6;
+}
+
+.numbers .step-note {
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
+  font-size: clamp(0.78rem, 3.5vw, 0.95rem);
+}
+
+.step-gap.w {
+  width: 22px;
+  color: var(--ivory);
+}
+
+/* accordi: tipo e funzione */
+.chords-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chords-head .chords-title {
+  margin: 0 !important;
+}
+
+.chord {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 14px !important;
+}
+
+.chord::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+}
+
+.fn-tonic::after,
+.fn.fn-tonic::before {
+  background: oklch(0.78 0.12 165);
+}
+
+.fn-subdominant::after,
+.fn.fn-subdominant::before {
+  background: oklch(0.83 0.12 85);
+}
+
+.fn-dominant::after,
+.fn.fn-dominant::before {
+  background: oklch(0.68 0.17 28);
+}
+
+.chord-suffix {
+  font-size: 0.78em;
+}
+
+.chords-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px !important;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.fn::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+/* trasporto */
+.transpose-figure {
+  display: grid;
+  gap: 8px;
+}
+
+.transpose-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: baseline;
+  margin: 0 !important;
+}
+
+.t-label {
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.t-chords {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.3rem;
+  word-spacing: 0.45em;
+}
+
+.t-degrees {
+  color: var(--key-text);
+}
+
+.explorer-head .segmented-wide {
+  width: 100%;
+}
+
+.chords.is-sevenths .chord-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.chords.is-sevenths .chord-suffix {
+  font-size: 0.72em;
+}
+
+/* ======================= Pagina di sezione ======================= */
+
+.section-head {
+  margin: 6px 0 18px;
+}
+
+.section-num {
+  margin: 0 0 4px !important;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.section-summary {
+  margin: 0 0 6px !important;
+  font-size: 1.125rem;
+  color: var(--ivory-soft);
+}
+
+.page h2 {
+  margin-top: 34px;
+}
+
+.games-list {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.game-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(20, 6, 13, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(243, 235, 221, 0.14);
+  text-decoration: none;
+  transition: transform 100ms ease, background-color 150ms ease;
+}
+
+.game-card:active {
+  transform: scale(0.985);
+  background: rgba(20, 6, 13, 0.6);
+}
+
+.game-card .play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--key);
+  color: var(--felt-deep);
+}
+
+.game-card .play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  margin-left: 3px;
+}
+
+.game-card b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.game-card span.desc {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+  line-height: 1.4;
+}
+
+.theory {
+  margin-top: 26px;
+}
+
+.theory > h2:first-child {
+  margin-top: 8px;
+}
+
+.section-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 40px;
+}
+
+.section-nav a {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgba(243, 235, 221, 0.2);
+  text-decoration: none;
+}
+
+.section-nav a small {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.section-nav a b {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--serif);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.section-nav .next {
+  grid-column: 2;
+  text-align: right;
+}
+
+.triads-7 {
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)) !important;
+}
+
+.figure .key-picker {
+  margin: -2px -16px 10px;
+}
+
+/* ---- Metronomo della nota singola ---- */
+
+.single-note .sn-display {
+  text-align: center;
+  padding: 8px 0 14px;
+}
+
+.sn-phase {
+  margin: 0 0 4px !important;
+  font-weight: 600;
+  color: var(--ivory-soft);
+}
+
+.single-note.is-play .sn-phase {
+  color: var(--key-text);
+}
+
+.sn-note {
+  margin: 0 !important;
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.sn-note small {
+  display: block;
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--ivory-soft);
+}
+
+.sn-beats {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sn-beats li {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(243, 235, 221, 0.4);
+}
+
+.sn-beats li.on {
+  border-color: transparent;
+  background: var(--ivory);
+}
+
+.single-note.is-play .sn-beats li.on {
+  background: var(--key);
+}
+
+.sn-tempo {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.sn-tempo b {
+  color: var(--ivory);
+}
+
+.sn-tempo input {
+  width: 100%;
+  accent-color: oklch(0.8 0.13 var(--h));
+}
+
+.sn-start {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* ---- Piano di oggi ---- */
+
+.day-plan h2.day-title {
+  margin: 0 0 4px;
+}
+
+.day-sub {
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.day-blocks {
+  margin: 14px 0 10px;
+  padding-left: 1.3em;
+}
+
+.day-blocks li {
+  margin-bottom: 12px;
+}
+
+.day-blocks li::marker {
+  font-family: var(--serif);
+  font-weight: 700;
+  color: var(--key);
+}
+
+.day-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.day-links a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--felt-deep);
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.day-timer {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+}
+
+.day-clock {
+  margin: 0 !important;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Lettura delle note: le tre note guida ---------- */
+
+.pg-guide {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 8px;
+}
+
+.pg-guide figure {
+  display: grid;
+  grid-template-columns: minmax(136px, 46%) 1fr;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+}
+
+.pg-guide figcaption {
+  color: var(--ivory-soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.pg-guide figcaption strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ivory);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+
+.pg-figura {
+  padding: 0 6px;
+}

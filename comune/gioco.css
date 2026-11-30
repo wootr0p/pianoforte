@@ -1,0 +1,346 @@
+/* Impaginazione comune ai giochi: barra, serie e tempo, domanda, messaggi,
+   bottoni in basso, pannelli di impostazioni e progressi. */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+}
+
+.game {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Serie e tempo ---------- */
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 6px;
+  color: var(--ivory-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.streak b {
+  margin: 0 2px 0 5px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+.streak small {
+  margin-left: 8px;
+  font-size: inherit;
+  opacity: 0.8;
+}
+
+.timer {
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- La scala da accendere ---------- */
+
+.prompt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 150px;
+  text-align: center;
+}
+
+.prompt-kicker {
+  margin: 0 0 2px;
+  color: var(--ivory-soft);
+}
+
+.prompt-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  line-height: 0.95;
+}
+
+.prompt-note {
+  font-size: clamp(4.25rem, 24vw, 7.5rem);
+  font-variation-settings: 'opsz' 96;
+  font-weight: 560;
+  color: var(--key-text);
+  text-shadow: 0 0 46px oklch(0.7 0.16 var(--h) / 0.4);
+  transition: color 300ms ease;
+}
+
+.prompt-note .acc {
+  height: 0.6em;
+  vertical-align: 0.04em;
+  margin-left: 0.05em;
+}
+
+.prompt-note .acc-flat {
+  width: calc(0.6em * 12 / 27);
+}
+
+.prompt-note .acc-sharp {
+  width: calc(0.6em * 14 / 28);
+}
+
+.prompt-mode {
+  margin-top: 0.12em;
+  font-size: clamp(1.4rem, 6.5vw, 2rem);
+  font-weight: 400;
+  font-variation-settings: 'opsz' 28;
+}
+
+.prompt-key.is-new {
+  animation: key-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes key-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* ---------- Messaggi e risultato ---------- */
+
+.feedback {
+  min-height: 92px;
+  padding: 2px 8px;
+  text-align: center;
+}
+
+.message {
+  max-width: 36ch;
+  margin: 6px auto 0;
+  text-wrap: balance;
+}
+
+.message .nota {
+  font-weight: 700;
+}
+
+.message a {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--ivory);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Bottoni in basso ---------- */
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  padding: 14px 0 calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(59, 16, 34, 0), var(--felt) 32%);
+}
+
+.actions .btn-primary {
+  flex: 1;
+}
+
+.actions .btn-quiet {
+  padding: 0 12px;
+}
+
+#btn-soluzione.is-suggested {
+  border-color: rgba(243, 235, 221, 0.32);
+  color: var(--ivory);
+}
+
+/* ---------- Pannello impostazioni ---------- */
+
+.chip-group + .chip-group {
+  margin-top: 12px;
+}
+
+.chip-group-title {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--step--1);
+  color: var(--ivory-soft);
+}
+
+.chip-actions {
+  display: flex;
+  gap: 4px;
+  margin: 10px -12px 0;
+}
+
+.chip-actions .btn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: var(--step--1);
+}
+
+#btn-reset.is-armed {
+  border-color: transparent;
+  background: var(--ivory);
+  color: var(--felt-deep);
+}
+
+/* ---------- Pannello progressi ---------- */
+
+.prog-summary {
+  font-size: var(--step-0) !important;
+  color: var(--ivory) !important;
+}
+
+.prog-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prog-list li {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--ivory-faint);
+}
+
+.prog-list li.is-off {
+  opacity: 0.45;
+}
+
+.prog-name {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: oklch(0.86 0.1 var(--chip-h));
+}
+
+.prog-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(243, 235, 221, 0.12);
+  overflow: hidden;
+}
+
+.prog-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: oklch(0.8 0.13 var(--chip-h));
+}
+
+.prog-detail {
+  min-width: 104px;
+  text-align: right;
+  font-size: var(--step--1);
+  line-height: 1.3;
+  color: var(--ivory-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.prog-detail b {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+/* ---------- Schermi bassi ---------- */
+
+@media (max-height: 720px) {
+  .prompt {
+    min-height: 120px;
+  }
+
+  .prompt-note {
+    font-size: clamp(3.6rem, 19vw, 5.5rem);
+  }
+
+  .kb {
+    --kb-h: min(54vw, 240px);
+  }
+}
+
+@media (max-height: 620px) {
+  .prompt-kicker {
+    display: none;
+  }
+
+  .prompt-note {
+    font-size: clamp(3rem, 15vw, 4.2rem);
+  }
+
+  .kb {
+    --kb-h: min(46vw, 200px);
+    min-height: 150px;
+  }
+
+  .feedback {
+    min-height: 70px;
+  }
+}
+
+/* ---------- Telefono in orizzontale ---------- */
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .app {
+    display: grid;
+    grid-template-columns: minmax(300px, 1fr) 1.5fr;
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-areas:
+      'top top'
+      'status board'
+      'prompt board'
+      'feedback board'
+      'actions board';
+    column-gap: 24px;
+    max-width: 1000px;
+  }
+
+  .game {
+    display: contents;
+  }
+
+  .topbar { grid-area: top; }
+  .status { grid-area: status; }
+  .prompt { grid-area: prompt; min-height: 0; }
+  .feedback { grid-area: feedback; min-height: 0; }
+
+  .board {
+    grid-area: board;
+    align-self: center;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .actions {
+    grid-area: actions;
+    position: static;
+    background: none;
+  }
+
+  .prompt-kicker {
+    display: block;
+  }
+
+  .prompt-note {
+    font-size: clamp(2.6rem, 14vh, 4.6rem);
+  }
+
+  .kb {
+    --kb-h: min(62vh, 280px);
+  }
+
+}

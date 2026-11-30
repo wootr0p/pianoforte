@@ -1,0 +1,198 @@
+/* Il pentagramma su carta: inchiostro scuro su avorio, come uno spartito vero. */
+
+.carta {
+  --ink: #1f1418;
+  --ink-soft: rgba(31, 20, 24, 0.55);
+  --ok: oklch(0.52 0.14 150);
+  --wrong: oklch(0.53 0.19 27);
+  --heard: oklch(0.6 0.12 150);
+  --reveal: oklch(0.55 0.13 65);
+  --guide: oklch(0.72 0.13 85 / 0.75);
+  position: relative;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 40%),
+    var(--ivory);
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 14px 34px -18px rgba(0, 0, 0, 0.8);
+}
+
+.pg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.pg-righe line,
+.pg-tagli line,
+.pg-stanghetta {
+  stroke: var(--ink);
+  stroke-width: 1.3;
+  stroke-linecap: butt;
+}
+
+.pg-stanghetta {
+  stroke-width: 1.6;
+}
+
+.pg-tagli line {
+  stroke-width: 1.6;
+}
+
+.pg-chiave,
+.pg-graffa {
+  fill: var(--ink);
+}
+
+.pg-guida {
+  stroke: var(--guide);
+  stroke-width: 4.5;
+}
+
+.pg-nota {
+  fill: var(--ink);
+  color: var(--ink);
+  transition: fill 160ms ease;
+}
+
+.pg-nota text {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 700;
+  fill: currentColor;
+}
+
+.pg-nota.is-ok { fill: var(--ok); color: var(--ok); }
+.pg-nota.is-wrong { fill: var(--wrong); color: var(--wrong); }
+.pg-nota.is-heard { fill: var(--heard); color: var(--heard); }
+.pg-nota.is-reveal { fill: var(--reveal); color: var(--reveal); }
+.pg-nota.is-dim { fill: var(--ink-soft); }
+
+.pg-nota.is-ok .pg-tagli line { stroke: var(--ok); }
+.pg-nota.is-wrong .pg-tagli line { stroke: var(--wrong); }
+.pg-nota.is-reveal .pg-tagli line { stroke: var(--reveal); }
+
+.pg-nota.is-off { fill: rgba(31, 20, 24, 0.16); }
+.pg-nota.is-off .pg-tagli line { stroke: rgba(31, 20, 24, 0.2); }
+
+/* una nota che si accende e si spegne toccandola */
+.pg-tocco {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .pg-tocco:hover {
+    fill: rgba(31, 20, 24, 0.05);
+  }
+}
+
+.pg-tocco:focus-visible {
+  fill: oklch(0.8 0.13 85 / 0.25);
+}
+
+.pg-nota.is-new {
+  animation: nota-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes nota-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-nota.is-off { fill: rgba(31, 20, 24, 0.16); }
+.pg-nota.is-off .pg-tagli line { stroke: rgba(31, 20, 24, 0.2); }
+
+/* una nota che si accende e si spegne toccandola */
+.pg-tocco {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .pg-tocco:hover {
+    fill: rgba(31, 20, 24, 0.05);
+  }
+}
+
+.pg-tocco:focus-visible {
+  fill: oklch(0.8 0.13 85 / 0.25);
+}
+
+.pg-nota.is-new {
+    animation: none;
+  }
+}
+
+/* ---------- Note in gioco: la scelta nelle impostazioni dei giochi ---------- */
+
+.scelta-chiave + .scelta-chiave {
+  margin-top: 16px;
+}
+
+.scelta-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.scelta-testa h4 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.scelta-rapide {
+  display: flex;
+  gap: 4px;
+}
+
+.scelta-rapide button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(243, 235, 221, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ivory);
+  font: inherit;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.scelta-rapide button:active {
+  background: rgba(243, 235, 221, 0.12);
+}
+
+.scelta-pg {
+  padding: 0 4px;
+}
+
+.scelta-pg + .scelta-pg {
+  margin-top: 6px;
+}
+
+.scelta-conta {
+  margin: 4px 0 0;
+  color: var(--ivory-soft);
+  font-size: var(--step--1);
+}
+
+.scelta-avviso {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  color: oklch(0.82 0.11 30);
+  font-size: var(--step--1);
+}

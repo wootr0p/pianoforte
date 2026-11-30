@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pianoforte">
-  <title>Giochi per pianoforte</title>
+  <title>Area riservata – Giochi per pianoforte</title>
   <link rel="manifest" href="/pianoforte/manifest.webmanifest">
   <link rel="icon" href="/pianoforte/icone/icona.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/pianoforte/icone/apple-touch-icon.png">
@@ -186,7 +186,8 @@
       font-size: 1.0625rem;
     }
 
-    .avviso a {
+    .avviso a,
+    .nota a {
       color: var(--key);
       font-weight: 600;
     }
@@ -210,126 +211,48 @@
         <rect x="31.6" y="5" width="4.6" height="9" rx="0.8"/>
       </g>
     </svg>
-    <h1>Giochi per pianoforte</h1>
+    <h1>Area riservata</h1>
 
     <div id="accesso">
-      <p class="intro">Il sito è riservato agli amici. Scrivi la password che ti hanno dato.</p>
-      <form id="modulo" novalidate>
+      <p class="intro">Questa pagina è nell’area riservata. Scrivi la password che ti hanno dato.</p>
+      <form novalidate>
         <input type="text" name="username" value="amici" autocomplete="username" hidden>
         <label for="password">Password</label>
-        <div class="campo" id="campo">
+        <div class="campo">
           <input id="password" name="password" type="password" autocomplete="current-password"
                  autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"
                  aria-describedby="messaggio nota">
-          <button class="mostra" id="mostra" type="button" aria-controls="password" aria-pressed="false">Mostra</button>
+          <button class="mostra" type="button" aria-controls="password" aria-pressed="false">Mostra</button>
         </div>
         <p class="messaggio" id="messaggio" role="alert"></p>
-        <button class="entra" id="entra" type="submit">Entra</button>
+        <button class="entra" type="submit">Entra</button>
       </form>
       <p class="nota" id="nota">Maiuscole e spazi non contano. Dopo la prima volta il telefono si ricorda la password.</p>
+      <p class="nota"><a href="/pianoforte/">Vai alla pagina iniziale</a>: la lettura delle note è libera, senza password.</p>
     </div>
 
-    <p class="avviso" id="non-supportato" hidden>Questo browser non riesce ad aprire il sito. Aprilo con Safari o Chrome aggiornati, fuori dalla navigazione anonima di Firefox.</p>
-    <p class="avviso" id="mancante" hidden>Questa pagina non c’è. <a href="/pianoforte/">Torna alle sezioni</a></p>
-    <noscript><p class="avviso">Per aprire il sito serve JavaScript.</p></noscript>
+    <p class="avviso" id="mancante" hidden>Questa pagina non c’è. <a href="/pianoforte/">Torna alla pagina iniziale</a></p>
+    <noscript><p class="avviso">Per aprire l’area riservata serve JavaScript.</p></noscript>
   </main>
 
   <script src="/pianoforte/apri.js"></script>
+  <script src="/pianoforte/accesso.js"></script>
   <script>
     (function () {
       const BASE = new URL('/pianoforte/', location.origin).href;
-      const $ = (id) => document.getElementById(id);
-      const modulo = $('modulo'), campo = $('campo'), password = $('password');
-      const entra = $('entra'), mostra = $('mostra'), messaggio = $('messaggio');
-
-      const supportato = 'serviceWorker' in navigator && window.isSecureContext && 'caches' in window
-        && 'indexedDB' in window && 'DecompressionStream' in window && window.crypto && crypto.subtle
-        && typeof BigInt === 'function' && window.GP;
-
-      function vediSolo(id) {
-        $('accesso').hidden = id !== 'accesso';
-        $('non-supportato').hidden = id !== 'non-supportato';
-        $('mancante').hidden = id !== 'mancante';
-      }
-
-      if (!supportato) {
-        vediSolo('non-supportato');
-        return;
-      }
-
-      const registrazione = navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE });
-
-      function controllato() {
-        if (navigator.serviceWorker.controller) return Promise.resolve();
-        return new Promise((ok) => {
-          navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true });
-          setTimeout(ok, 4000);
-        });
-      }
-
-      async function vaiAlSito() {
-        await registrazione;
-        await navigator.serviceWorker.ready;
-        await controllato();
-        if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('rileggi');
-        location.reload();
-      }
-
-      // Già entrato su questo dispositivo: o la pagina non esiste, o il service worker
-      // non ha ancora preso il controllo (ricarico una volta sola).
-      GP.aperto(BASE).then((dentro) => {
+      const accesso = document.getElementById('accesso');
+      if (!window.GPAccesso || !GPAccesso.collega(accesso, BASE)) return;
+      // Già entrato: o la pagina non esiste, o il service worker non ha ancora preso
+      // il controllo (ricarico una volta sola).
+      GP.aperto().then((dentro) => {
         if (!dentro) return;
         if (navigator.serviceWorker.controller) {
-          vediSolo('mancante');
+          accesso.hidden = true;
+          document.getElementById('mancante').hidden = false;
         } else if (!sessionStorage.getItem('gp-ricaricato')) {
           sessionStorage.setItem('gp-ricaricato', '1');
-          vaiAlSito();
+          GPAccesso.ricarica(BASE);
         }
-      });
-
-      mostra.addEventListener('click', () => {
-        const visibile = password.type === 'password';
-        password.type = visibile ? 'text' : 'password';
-        mostra.textContent = visibile ? 'Nascondi' : 'Mostra';
-        mostra.setAttribute('aria-pressed', String(visibile));
-        password.focus();
-      });
-
-      password.addEventListener('input', () => {
-        messaggio.textContent = '';
-        campo.removeAttribute('data-errore');
-        password.removeAttribute('aria-invalid');
-      });
-
-      function errore(testo) {
-        messaggio.textContent = testo;
-        campo.setAttribute('data-errore', '');
-        password.setAttribute('aria-invalid', 'true');
-        entra.disabled = false;
-        entra.textContent = 'Entra';
-        password.focus();
-        password.select();
-      }
-
-      modulo.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        if (!password.value.trim()) {
-          errore('Scrivi la password.');
-          return;
-        }
-        entra.disabled = true;
-        entra.textContent = 'Apro il sito…';
-        messaggio.textContent = '';
-        try {
-          await GP.entra(password.value, BASE);
-        } catch (e) {
-          if (e.codice === 'password') errore('Password sbagliata. Riprova.');
-          else errore('Non riesco a scaricare il sito. Controlla la connessione e riprova.');
-          return;
-        }
-        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-        sessionStorage.removeItem('gp-ricaricato');
-        vaiAlSito();
       });
     })();
   </script>

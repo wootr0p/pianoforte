@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3b1022">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pianoforte">
+  <meta name="description" content="Due note sul pentagramma doppio: suonale insieme sul pianoforte.">
+  <title>Lettura live – Giochi per pianoforte</title>
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icone/icona.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icone/apple-touch-icon.png">
+  <link rel="preload" href="../../comune/font/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../comune/stile.css">
+  <link rel="stylesheet" href="../../comune/gioco.css">
+  <link rel="stylesheet" href="../../comune/pentagramma.css">
+  <link rel="stylesheet" href="gioco.css">
+  <script type="module" src="gioco.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="icon-btn" href="../../sezione/?s=lettura-note" aria-label="Torna alla sezione">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <h1 class="topbar-title">Lettura live</h1>
+      <button class="icon-btn" type="button" id="btn-impostazioni" aria-label="Impostazioni">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg>
+      </button>
+    </header>
+
+    <!-- Prima di cominciare -->
+    <main class="pannello" id="pronto">
+      <div class="carta anteprima" id="anteprima"></div>
+      <p class="intro">Sul pentagramma doppio compaiono due note, una per chiave: suonale insieme prima che finisca il tempo. Venti esercizi per serie.</p>
+
+      <div class="setting setting-stacked">
+        <span class="setting-text"><span id="lbl-ingresso">Come ti ascolto</span></span>
+        <div class="segmented segmented-wide" role="radiogroup" aria-labelledby="lbl-ingresso">
+          <label><input type="radio" name="ingresso" value="midi"><span>MIDI</span></label>
+          <label><input type="radio" name="ingresso" value="microfono"><span>Microfono</span></label>
+        </div>
+        <small class="nota-ingresso" id="nota-ingresso"></small>
+      </div>
+
+      <div class="setting setting-stacked">
+        <span class="setting-text"><span id="lbl-difficolta">Difficoltà</span></span>
+        <div class="segmented segmented-wide" role="radiogroup" aria-labelledby="lbl-difficolta">
+          <label><input type="radio" name="difficolta" value="facile"><span>Facile<small>10 s</small></span></label>
+          <label><input type="radio" name="difficolta" value="medio"><span>Medio<small>6 s</small></span></label>
+          <label><input type="radio" name="difficolta" value="difficile"><span>Difficile<small>3 s</small></span></label>
+        </div>
+      </div>
+
+      <p class="avviso" id="avviso" role="alert" hidden></p>
+
+      <div class="pannello-azioni">
+        <button class="btn btn-quiet" type="button" id="btn-alternativa" hidden></button>
+        <button class="btn btn-primary" type="button" id="btn-inizia">Inizia</button>
+      </div>
+    </main>
+
+    <!-- Il gioco -->
+    <main class="game" id="gioco" hidden>
+      <div class="status">
+        <span id="contatore"></span>
+        <span id="punti"></span>
+      </div>
+      <div class="tempo" id="tempo" aria-hidden="true"><i></i></div>
+
+      <div class="carta foglio" id="foglio"></div>
+
+      <p class="message" id="messaggio" role="status"></p>
+
+      <div class="ascolto" id="ascolto">
+        <span class="livello" id="livello" aria-hidden="true"><i></i></span>
+        <span id="ascolto-testo"></span>
+      </div>
+
+      <div class="velo" id="velo" hidden>
+        <div class="velo-box" role="alertdialog" aria-labelledby="velo-titolo" aria-describedby="velo-testo">
+          <h2 id="velo-titolo"></h2>
+          <p id="velo-testo"></p>
+          <div class="velo-azioni" id="velo-azioni"></div>
+        </div>
+      </div>
+
+      <footer class="actions">
+        <button class="btn btn-quiet" type="button" id="btn-ferma">Ferma</button>
+      </footer>
+    </main>
+
+    <!-- Fine della serie -->
+    <main class="fine" id="fine" hidden>
+      <p class="fine-titolo" id="fine-titolo"></p>
+      <p class="fine-tempo" id="fine-tempo"></p>
+      <h2 id="fine-sbagliate-titolo">Le note sbagliate più spesso</h2>
+      <ul class="sbagliate" id="fine-sbagliate"></ul>
+      <div class="fine-azioni">
+        <button class="btn btn-quiet" type="button" id="btn-cambia">Cambia impostazioni</button>
+        <button class="btn btn-primary" type="button" id="btn-ancora">Altri 20</button>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="sheet" id="sheet-impostazioni" aria-labelledby="imp-title">
+    <form method="dialog">
+      <div class="sheet-head">
+        <h2 id="imp-title">Impostazioni</h2>
+        <button class="btn" value="close">Fatto</button>
+      </div>
+      <div class="sheet-inner">
+        <div class="setting">
+          <span class="setting-text"><span id="lbl-nomi">Nomi delle note</span><small>Vale per tutti i giochi di lettura</small></span>
+          <div class="segmented" role="radiogroup" aria-labelledby="lbl-nomi">
+            <label><input type="radio" name="nomi" value="it"><span>Do Re Mi</span></label>
+            <label><input type="radio" name="nomi" value="en"><span>C D E</span></label>
+          </div>
+        </div>
+        <label class="setting">
+          <span class="setting-text"><span>Tagli addizionali</span><small>Fino a 2 tagli sopra e sotto ogni pentagramma</small></span>
+          <input type="checkbox" class="switch" role="switch" name="tagli">
+        </label>
+        <h3>Note in gioco</h3>
+        <p>Tocca una nota per toglierla o rimetterla. La scelta vale anche per Riconosci la nota.</p>
+        <div class="scelta" id="scelta-note"></div>
+        <p class="scelta-avviso" id="scelta-avviso" role="status"></p>
+        <h3>Col microfono</h3>
+        <p>Metti il telefono vicino al pianoforte, in una stanza silenziosa, e suona le due note con decisione. Conta l’ottava: la nota giusta nel posto giusto della tastiera.</p>
+        <h3>Col MIDI</h3>
+        <p>Collega il pianoforte al telefono o al computer col cavo USB. Funziona con Chrome ed Edge, anche su Android; Safari, su iPhone e iPad, non legge il MIDI.</p>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

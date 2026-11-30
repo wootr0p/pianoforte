@@ -1,7 +1,7 @@
 /* Apertura del sito protetto da password.
  *
- * Lo usano la pagina della password (ingresso.html), il service worker (sw.js,
- * con importScripts) e lo strumento che cifra il sito (strumenti/cifra.mjs).
+ * Lo usano il modulo della password (accesso.js), il service worker (sw.js, con
+ * importScripts) e lo strumento che cifra l'area riservata (strumenti/cifra.mjs).
  *
  * Come funziona la cifratura:
  *  - password → PBKDF2-SHA256 (sale, N iterazioni) → 32 byte: la chiave privata d.
@@ -14,7 +14,7 @@
  *
  * sito.bin = "GPS1" | iterazioni (u32) | sale (16) | E (32) | iv (12) | dati cifrati
  * I primi 68 byte sono anche "dati autenticati": se qualcuno li cambia, la decifratura fallisce.
- * I dati cifrati sono un JSON compresso con gzip: { file: { percorso: { tipo, testo | b64 } }, pubblici }.
+ * I dati cifrati sono un JSON compresso con gzip: { creato, file: { percorso: { tipo, testo | b64 } } }.
  */
 (function (root) {
   'use strict';
@@ -296,11 +296,11 @@
     await pulisci([]);
   }
 
-  // Il sito è già aperto su questo dispositivo?
-  async function aperto(base) {
+  // L'area riservata è già aperta su questo dispositivo?
+  async function aperto() {
     const stato = await leggi().catch(() => null);
     if (!stato || stato.revocato) return false;
-    return Boolean(await caches.match(new URL('index.html', base).href, { cacheName: stato.cache }));
+    return caches.has(stato.cache);
   }
 
   root.GP = {

@@ -1,0 +1,324 @@
+/* Lettura live */
+
+/* ---------- Prima di cominciare ---------- */
+
+.pannello {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px calc(16px + env(safe-area-inset-bottom));
+}
+
+.anteprima {
+  width: min(62%, 230px);
+  margin: 0 auto 14px;
+  padding: 0 6px;
+}
+
+@media (max-height: 700px) {
+  .anteprima {
+    display: none;
+  }
+}
+
+.intro {
+  max-width: 40ch;
+  margin: 0 0 8px;
+  color: var(--ivory-soft);
+}
+
+.segmented-wide label > span {
+  text-align: center;
+}
+
+.segmented-wide small {
+  display: block;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.nota-ingresso {
+  color: var(--ivory-soft);
+  font-size: var(--step--1);
+}
+
+.avviso {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(243, 235, 221, 0.08);
+  border: 1px solid rgba(243, 235, 221, 0.2);
+}
+
+.pannello-azioni {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.pannello-azioni .btn-primary {
+  flex: 1;
+}
+
+/* ---------- Il gioco ---------- */
+
+.tempo {
+  height: 6px;
+  margin: 2px 6px 4px;
+  border-radius: 3px;
+  background: rgba(243, 235, 221, 0.14);
+  overflow: hidden;
+}
+
+.tempo i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--key);
+  transform-origin: left center;
+}
+
+.tempo.is-fine i {
+  background: oklch(0.72 0.16 30);
+}
+
+.foglio {
+  flex: none;
+  margin-top: auto;
+  padding: 0 10px;
+}
+
+.foglio .pg {
+  max-height: min(56vh, 470px);
+  margin: 0 auto;
+}
+
+.message {
+  min-height: 1.45em;
+  margin: 12px auto 0;
+  text-align: center;
+  font-size: 1.0625rem;
+}
+
+.message b {
+  font-family: var(--serif);
+  font-size: 1.25em;
+}
+
+.message.is-ok { color: oklch(0.85 0.13 150); }
+.message.is-wrong { color: oklch(0.82 0.11 30); }
+
+.ascolto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 24px;
+  margin: 10px 0 auto;
+  color: var(--ivory-soft);
+  font-size: var(--step--1);
+}
+
+.livello {
+  display: none;
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(243, 235, 221, 0.14);
+  overflow: hidden;
+}
+
+.ascolto.is-microfono .livello {
+  display: block;
+}
+
+.livello i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: oklch(0.8 0.12 150);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.ascolto::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(243, 235, 221, 0.3);
+}
+
+.ascolto.is-collegato::before {
+  background: oklch(0.8 0.15 150);
+  box-shadow: 0 0 8px oklch(0.8 0.15 150 / 0.7);
+}
+
+.ascolto.is-microfono::before {
+  display: none;
+}
+
+/* ---------- Avviso sopra il gioco ("Non ti sento bene", calibrazione) ---------- */
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(20, 8, 14, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.velo-box {
+  width: min(100%, 380px);
+  padding: 22px 20px 18px;
+  border-radius: 20px;
+  background: var(--felt-lift);
+  box-shadow: 0 24px 60px -20px #000;
+  text-align: center;
+}
+
+.velo-box h2 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.velo-box p {
+  margin: 0 0 18px;
+  color: var(--ivory-soft);
+}
+
+.velo-azioni {
+  display: flex;
+  gap: 8px;
+}
+
+.velo-azioni .btn {
+  flex: 1;
+}
+
+.velo-azioni:empty {
+  display: none;
+}
+
+.barra {
+  height: 6px;
+  margin: 4px 0 6px;
+  border-radius: 3px;
+  background: rgba(243, 235, 221, 0.14);
+  overflow: hidden;
+}
+
+.barra i {
+  display: block;
+  height: 100%;
+  background: var(--key);
+  transform-origin: left center;
+  animation: riempi var(--durata, 2s) linear forwards;
+}
+
+@keyframes riempi {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ---------- Fine della serie ---------- */
+
+.fine {
+  flex: 1;
+  padding: 18px 10px calc(24px + env(safe-area-inset-bottom));
+}
+
+.fine-titolo {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(2.6rem, 13vw, 3.6rem);
+  font-weight: 560;
+  line-height: 1;
+}
+
+.fine-titolo small {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: var(--ivory-soft);
+}
+
+.fine-tempo {
+  margin: 14px 0 0;
+  font-size: 1.0625rem;
+}
+
+.fine h2 {
+  margin: 30px 0 10px;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.sbagliate {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sbagliate li {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.sbagliate .carta {
+  padding: 0 4px;
+}
+
+.sbagliate b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+}
+
+.sbagliate span {
+  color: var(--ivory-soft);
+  font-size: var(--step--1);
+}
+
+.sbagliate .nessuna {
+  display: block;
+}
+
+.fine-azioni {
+  display: flex;
+  gap: 8px;
+  margin-top: 30px;
+}
+
+.fine-azioni .btn {
+  flex: 1;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .app {
+    display: flex;
+  }
+
+  .foglio .pg {
+    max-height: 62vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra i {
+    animation-duration: 0s;
+  }
+}
