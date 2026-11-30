@@ -1,18 +1,22 @@
 // Pezzi comuni ai giochi di lettura delle note: impostazioni condivise (nomi delle
-// note, tagli addizionali, note in gioco), la scelta delle note sul pentagramma e
+// note, estensione, note in gioco), la scelta delle note sul pentagramma e
 // la scelta pesata.
 
 import { createStore } from './memoria.js';
-import { noteInGioco, sigla, nomeNota, posizione, pentagrammaSVG, CHIAVI } from './pentagramma.js';
+import {
+  noteInGioco, sigla, nomeNota, posizione, pentagrammaSVG, CHIAVI, MISURE, ESTENSIONI_NOME,
+} from './pentagramma.js';
 
-const store = createStore('lettura/v1', { nomi: 'it', tagli: false, escluse: null });
+const store = createStore('lettura/v1', { nomi: 'it', estensione: null, tagli: false, escluse: null });
 
 export const MINIMO = 2; // note accese per chiave, almeno
 
 export function impostazioni() {
   const s = store.load();
   if (!['it', 'en'].includes(s.nomi)) s.nomi = 'it';
-  s.tagli = Boolean(s.tagli);
+  // prima c'era solo l'interruttore "Tagli addizionali"
+  if (!ESTENSIONI_NOME.includes(s.estensione)) s.estensione = s.tagli ? 'tagli' : 'base';
+  delete s.tagli;
   if (!Array.isArray(s.escluse)) {
     // prima la scelta stava solo in Riconosci la nota: la porto qui
     const vecchie = createStore('riconosci-la-nota/v1', {}).load().escluse;
@@ -22,7 +26,7 @@ export function impostazioni() {
 }
 
 export function salvaImpostazioni(s) {
-  store.save({ nomi: s.nomi, tagli: s.tagli, escluse: s.escluse });
+  store.save({ nomi: s.nomi, estensione: s.estensione, escluse: s.escluse });
 }
 
 export const idNota = (chiave, g) => `${chiave}:${sigla(g)}`;
@@ -30,7 +34,7 @@ const spenta = (imp, chiave, g) => imp.escluse.includes(idNota(chiave, g));
 
 // Le note accese di una chiave; se ne restano meno di MINIMO, tutte.
 export function noteAccese(chiave, imp) {
-  const tutte = noteInGioco(chiave, imp.tagli);
+  const tutte = noteInGioco(chiave, imp.estensione);
   const accese = tutte.filter((g) => !spenta(imp, chiave, g));
   return accese.length >= MINIMO ? accese : tutte;
 }
@@ -48,9 +52,12 @@ const suRiga = (chiave, g) => (g - CHIAVI[chiave].riga) % 2 === 0;
 export function montaSceltaNote({ box, avviso, imp, onCambia = () => {} }) {
   function disegna(fuoco) {
     box.innerHTML = ['violino', 'basso'].map((chiave) => {
-      const note = noteInGioco(chiave, imp.tagli);
-      const meta = Math.ceil(note.length / 2);
-      const pentagrammi = [note.slice(0, meta), note.slice(meta)].map((gruppo) => {
+      const note = noteInGioco(chiave, imp.estensione);
+      // al massimo 9 note per pentagramma, perché restino facili da toccare
+      const righe = Math.ceil(note.length / 9);
+      const perRiga = Math.ceil(note.length / righe);
+      const gruppi = Array.from({ length: righe }, (_, r) => note.slice(r * perRiga, (r + 1) * perRiga));
+      const pentagrammi = gruppi.map((gruppo) => {
         const disegnate = gruppo.map((g, i) => {
           const id = idNota(chiave, g);
           const accesa = !spenta(imp, chiave, g);
@@ -64,6 +71,7 @@ export function montaSceltaNote({ box, avviso, imp, onCambia = () => {} }) {
         });
         return `<div class="carta scelta-pg">${pentagrammaSVG({
           chiavi: [chiave], note: disegnate, larghezza: 6.2 + gruppo.length * PASSO, titolo: `Note in ${CHIAVI[chiave].nome}`,
+          margine: MISURE[imp.estensione].margine,
         })}</div>`;
       }).join('');
       const accese = note.filter((g) => !spenta(imp, chiave, g)).length;
@@ -92,7 +100,7 @@ export function montaSceltaNote({ box, avviso, imp, onCambia = () => {} }) {
 
   function cambia(id) {
     const chiave = id.split(':')[0];
-    const accese = noteInGioco(chiave, imp.tagli).filter((g) => !spenta(imp, chiave, g)).length;
+    const accese = noteInGioco(chiave, imp.estensione).filter((g) => !spenta(imp, chiave, g)).length;
     const eraSpenta = imp.escluse.includes(id);
     if (!eraSpenta && accese <= MINIMO) {
       avviso.textContent = `Lascia accese almeno ${MINIMO} note per chiave.`;
@@ -105,7 +113,7 @@ export function montaSceltaNote({ box, avviso, imp, onCambia = () => {} }) {
 
   function rapida(chiave, fai) {
     const via = new Set();
-    for (const g of noteInGioco(chiave, true)) {
+    for (const g of noteInGioco(chiave, 'tastiera')) {
       const tieni = fai === 'tutte' || (fai === 'righe' ? suRiga(chiave, g) : !suRiga(chiave, g));
       if (!tieni) via.add(idNota(chiave, g));
     }

@@ -3,20 +3,22 @@
 // esercizio secondo la difficoltà, serie di 20.
 
 import {
-  pentagrammaSVG, noteInGioco, nomeNota, posizione, grado, midiDi, gradoDaMidi, CHIAVI,
+  pentagrammaSVG, noteInGioco, nomeNota, posizione, grado, midiDi, gradoDaMidi, CHIAVI, MISURE,
 } from '../../comune/pentagramma.js';
 import {
   impostazioni, salvaImpostazioni, segna, secondi, idNota, noteAccese, montaSceltaNote,
 } from '../../comune/lettura.js';
 import { createStore } from '../../comune/memoria.js';
+import { playNote, unlockAudio } from '../../comune/suono.js';
 import { apriMidi, midiSupportato } from './midi.js';
 import {
-  apriMicrofono, microfonoSupportato, creaRumore, verifica, livello, coppiaAmbigua, SOGLIA_SUONO,
+  apriMicrofono, microfonoSupportato, creaRumore, verifica, livello, coppiaAmbigua, SOGLIA_SUONO, forzaNota,
 } from './ascolto.js';
 
 const ESERCIZI = 20;
 const DURATE = { facile: 10000, medio: 6000, difficile: 3000 };
-const INSIEME = 150; // ms fra i due note-on (MIDI)
+const INSIEME = 150; // ms fra il primo e l'ultimo note-on con due note (MIDI)
+const insieme = (quante) => INSIEME + 50 * Math.max(0, quante - 2); // con gli accordi un po' di più
 const TENUTE = 200; // ms con entrambe le note sopra soglia (microfono)
 const CALIBRAZIONE = 2000;
 const SILENZIO = 5000;
@@ -26,11 +28,17 @@ const PAUSA_SCADUTO = 1300;
 const store = createStore('lettura-live/v1', {
   ingresso: midiSupportato() ? 'midi' : 'microfono',
   difficolta: 'facile',
+  perMano: 1,
+  suono: true,
   stats: {},
 });
 const dati = store.load();
 if (!['midi', 'microfono'].includes(dati.ingresso)) dati.ingresso = 'midi';
 if (!DURATE[dati.difficolta]) dati.difficolta = 'facile';
+if (![1, 2, 3].includes(dati.perMano)) dati.perMano = 1;
+dati.suono = dati.suono !== false;
+// col microfono una nota per mano: tante note insieme non si distinguono bene
+const notePerMano = () => (dati.ingresso === 'microfono' ? 1 : dati.perMano);
 const imp = impostazioni();
 const salva = () => store.save(dati);
 
@@ -104,9 +112,42 @@ let fondo = null;
 let calibrazione = null; // { rumore, fine }
 let ultimoSuono = 0;
 
+// Suono dei tasti premuti (MIDI), col pedale di risonanza.
+const voci = new Map(); // nota → { rilascia }
+const sostenute = new Set();
+let pedale = false;
+
+function suonaTasto(nota, forza) {
+  if (!dati.suono) return;
+  voci.get(nota)?.rilascia();
+  sostenute.delete(nota);
+  voci.set(nota, playNote(nota, { velocity: 0.25 + 0.75 * forza, duration: 5 }));
+}
+
+function lasciaTasto(nota) {
+  if (pedale) {
+    sostenute.add(nota);
+    return;
+  }
+  voci.get(nota)?.rilascia();
+  voci.delete(nota);
+}
+
+function onPedale(giu) {
+  pedale = giu;
+  if (giu) return;
+  for (const nota of sostenute) {
+    if (!tenute.has(nota)) {
+      voci.get(nota)?.rilascia();
+      voci.delete(nota);
+    }
+  }
+  sostenute.clear();
+}
+
 async function preparaIngresso() {
   if (dati.ingresso === 'midi') {
-    if (!midi) midi = await apriMidi({ onNota, onIngressi });
+    if (!midi) midi = await apriMidi({ onNota, onIngressi, onPedale });
     ingressiMidi = midi.ingressi();
   } else {
     if (!mic) mic = await apriMicrofono();
@@ -186,18 +227,70 @@ function coppieInGioco() {
   const alti = noteAccese('violino', imp);
   let lista = coppie(bassi, alti, true);
   if (!lista.length) lista = coppie(bassi, alti, false);
-  if (!lista.length) lista = coppie(noteInGioco('basso', imp.tagli), noteInGioco('violino', imp.tagli), false);
+  if (!lista.length) lista = coppie(noteInGioco('basso', imp.estensione), noteInGioco('violino', imp.estensione), false);
   return lista;
 }
 
-function scegliCoppia() {
-  const lista = coppieInGioco().map((c) => ({ ...c, peso: pesoNota(idNota('basso', c.b)) + pesoNota(idNota('violino', c.t)) }));
-  let r = Math.random() * lista.reduce((a, c) => a + c.peso, 0);
-  for (const c of lista) {
-    r -= c.peso;
-    if (r <= 0) return c;
+function scegliPesata(lista, peso) {
+  const pesi = lista.map(peso);
+  let r = Math.random() * pesi.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lista.length; i++) {
+    r -= pesi[i];
+    if (r <= 0) return lista[i];
   }
   return lista[lista.length - 1];
+}
+
+function scegliCoppia() {
+  return scegliPesata(coppieInGioco(), (c) => pesoNota(idNota('basso', c.b)) + pesoNota(idNota('violino', c.t)));
+}
+
+// Accordi di una mano: k note diverse, niente seconde (sul pentagramma le teste
+// si toccherebbero), tutte entro un'ottava.
+function accordiMano(note, k) {
+  const out = [];
+  const scelte = [];
+  (function prova(da) {
+    if (scelte.length === k) {
+      out.push([...scelte]);
+      return;
+    }
+    for (let i = da; i < note.length; i++) {
+      const g = note[i];
+      if (scelte.length && g - scelte[scelte.length - 1] < 2) continue;
+      if (scelte.length && g - scelte[0] > 7) break;
+      scelte.push(g);
+      prova(i + 1);
+      scelte.pop();
+    }
+  })(0);
+  return out;
+}
+
+const pesoAccordo = (chiave, accordo) => accordo.reduce((a, g) => a + pesoNota(idNota(chiave, g)), 0);
+const firma = (sinistra, destra) => `${sinistra.join(',')}|${destra.join(',')}`;
+
+// Un accordo per mano, la destra tutta sopra la sinistra. Con le note scelte; se non
+// bastano, prima rinuncio a cambiare rispetto all'esercizio di prima, poi uso tutte le note.
+function scegliAccordi(k) {
+  const tentativi = [
+    [noteAccese('basso', imp), noteAccese('violino', imp), true],
+    [noteAccese('basso', imp), noteAccese('violino', imp), false],
+    [noteInGioco('basso', imp.estensione), noteInGioco('violino', imp.estensione), false],
+  ];
+  for (const [bassi, alti, conPrec] of tentativi) {
+    const sinistre = accordiMano(bassi, k);
+    let destre = accordiMano(alti, k);
+    for (let volta = 0; volta < 40 && destre.length; volta++) {
+      const destra = scegliPesata(destre, (a) => pesoAccordo('violino', a));
+      const sotto = midiDi(destra[0]);
+      const adatte = sinistre.filter((a) => midiDi(a[a.length - 1]) < sotto
+        && !(conPrec && serie.prec && serie.prec.firma === firma(a, destra)));
+      if (adatte.length) return { sinistra: scegliPesata(adatte, (a) => pesoAccordo('basso', a)), destra };
+      destre = destre.filter((a) => a !== destra);
+    }
+  }
+  return null;
 }
 
 function nuovaSerie() {
@@ -216,7 +309,7 @@ function nuovaSerie() {
 
 function calibra() {
   stato = 'calibrazione';
-  els.foglio.innerHTML = pentagrammaSVG({ chiavi: ['violino', 'basso'], larghezza: 17 });
+  els.foglio.innerHTML = pentagrammaSVG({ chiavi: ['violino', 'basso'], larghezza: 17, ...MISURE[imp.estensione] });
   els.messaggio.textContent = '';
   calibrazione = { rumore: creaRumore(mic.spettro.length), fine: performance.now() + CALIBRAZIONE };
   velo('Silenzio, per favore', 'Due secondi per sentire il rumore della stanza.', [], CALIBRAZIONE);
@@ -237,20 +330,39 @@ function prossimo() {
     return;
   }
   serie.n++;
-  const c = scegliCoppia();
-  serie.prec = c;
+  const k = notePerMano();
+  let sinistra;
+  let destra;
+  const accordi = k > 1 ? scegliAccordi(k) : null;
+  if (accordi) {
+    ({ sinistra, destra } = accordi);
+  } else {
+    const c = scegliCoppia();
+    sinistra = [c.b];
+    destra = [c.t];
+  }
+  const note = [
+    ...sinistra.map((g) => ({ chiave: 'basso', g, m: midiDi(g) })),
+    ...destra.map((g) => ({ chiave: 'violino', g, m: midiDi(g) })),
+  ];
+  // b, t, mb, mt: la nota più bassa di ogni mano (servono a coppie() e ai test)
+  const prec = { b: sinistra[0], t: destra[0], mb: midiDi(sinistra[0]), mt: midiDi(destra[0]), firma: firma(sinistra, destra) };
+  serie.prec = prec;
   es = {
-    ...c,
+    ...prec,
+    note,
+    sinistra,
+    destra,
     durata: DURATE[dati.difficolta],
     rimasto: DURATE[dati.difficolta],
     t0: performance.now(),
     esito: null, // 'giusto' | 'scaduto' | 'saltato'
-    sentite: [false, false], // [basso, violino]
-    armate: [false, false],
+    sentite: note.map(() => false), // col microfono
+    armate: note.map(() => false),
+    minimi: note.map(() => Infinity),
     daQuando: null,
     premute: new Set(),
     sbagliate: [], // note MIDI sbagliate da mostrare: { m, fino }
-    insieme: false,
   };
   stato = 'gioco';
   disegna(true);
@@ -262,7 +374,8 @@ function ricominciaEsercizio() {
   if (!es) return;
   es.rimasto = es.durata;
   es.t0 = performance.now();
-  es.armate = [false, false];
+  es.armate = es.note.map(() => false);
+  es.minimi = es.note.map(() => Infinity);
   es.daQuando = null;
   ultimoSuono = performance.now();
 }
@@ -278,15 +391,15 @@ function chiudiEsercizio(esito) {
     serie.tempi.push(tempo);
     dici('Giusto', 'is-ok');
   } else {
-    const nomi = `<b>${nomeNota(es.b, imp.nomi)}</b> e <b>${nomeNota(es.t, imp.nomi)}</b>`;
+    const nomiDi = (gradi) => gradi.map((g) => nomeNota(g, imp.nomi)).join(' ');
+    const nomi = es.note.length === 2
+      ? `<b>${nomeNota(es.b, imp.nomi)}</b> e <b>${nomeNota(es.t, imp.nomi)}</b>`
+      : `<b>${nomiDi(es.sinistra)}</b> a sinistra e <b>${nomiDi(es.destra)}</b> a destra`;
     dici(esito === 'scaduto' ? `Tempo scaduto: erano ${nomi}` : `Erano ${nomi}`, 'is-wrong');
   }
   // statistiche per nota: sbagliata se non l'hai suonata (o sentita) in tempo
-  const prese = dati.ingresso === 'midi'
-    ? [es.premute.has(es.mb), es.premute.has(es.mt)]
-    : es.sentite;
-  [['basso', es.b], ['violino', es.t]].forEach(([chiave, g], i) => {
-    const ok = giusto || prese[i];
+  es.note.forEach(({ chiave, g, m }, i) => {
+    const ok = giusto || (dati.ingresso === 'midi' ? es.premute.has(m) : es.sentite[i]);
     segna(dati.stats, idNota(chiave, g), ok);
     if (!ok) contaErrore(chiave, g);
   });
@@ -303,7 +416,9 @@ function contaErrore(chiave, g) {
 
 // ---------- MIDI ----------
 
-function onNota({ acceso, nota, t }) {
+function onNota({ acceso, nota, t, forza = 0.7 }) {
+  if (acceso) suonaTasto(nota, forza);
+  else lasciaTasto(nota);
   if (!acceso) {
     tenute.delete(nota);
     if (es) {
@@ -314,24 +429,25 @@ function onNota({ acceso, nota, t }) {
   }
   tenute.set(nota, t);
   if (stato !== 'gioco' || !es || dati.ingresso !== 'midi') return;
-  const attese = [es.mb, es.mt];
+  const attese = es.note.map((x) => x.m);
   if (attese.includes(nota)) {
     if (t >= es.t0 - 50) es.premute.add(nota);
-    const tb = tenute.get(es.mb);
-    const tt = tenute.get(es.mt);
-    if (tb != null && tt != null && tb >= es.t0 - 50 && tt >= es.t0 - 50) {
-      if (Math.abs(tb - tt) <= INSIEME) {
+    const tempi = attese.map((m) => tenute.get(m));
+    if (tempi.every((x) => x != null && x >= es.t0 - 50)) {
+      if (Math.max(...tempi) - Math.min(...tempi) <= insieme(attese.length)) {
         chiudiEsercizio('giusto');
         return;
       }
-      dici('Suonale insieme, nello stesso momento');
+      dici(attese.length > 2 ? 'Suona tutte le note insieme, nello stesso momento' : 'Suonale insieme, nello stesso momento');
     }
   } else {
     es.sbagliate = es.sbagliate.filter((s) => s.m !== nota);
     es.sbagliate.push({ m: nota, fino: Infinity });
-    // conta come errore sulla nota attesa della stessa chiave
-    if (nota >= 60) contaErrore('violino', es.t);
-    else contaErrore('basso', es.b);
+    // conta come errore sulla nota attesa più vicina, nella stessa chiave
+    const chiave = nota >= 60 ? 'violino' : 'basso';
+    const stesse = es.note.filter((x) => x.chiave === chiave);
+    const vicina = (stesse.length ? stesse : es.note).reduce((a, x) => (Math.abs(x.m - nota) < Math.abs(a.m - nota) ? x : a));
+    contaErrore(vicina.chiave, vicina.g);
     dici(`Hai suonato <b>${nomeMidi(nota)}</b>: riprova`, 'is-wrong');
   }
   disegna(false);
@@ -356,15 +472,19 @@ function ascolta(ora) {
     nonTiSento();
     return;
   }
-  const presenti = verifica(spettro, fondo, mic.hzPerBin, [es.mb, es.mt]);
+  const presenti = verifica(spettro, fondo, mic.hzPerBin, es.note.map((x) => x.m));
   let cambiate = false;
   presenti.forEach((p, i) => {
-    if (!p) es.armate[i] = true; // conta solo una nota che arriva dopo l'inizio dell'esercizio
+    // Conta solo una nota suonata dopo l'inizio dell'esercizio: o prima non c'era, o è
+    // salita di colpo (un'armonica di una nota di prima che risuona sta solo calando).
+    const forza = forzaNota(spettro, fondo, mic.hzPerBin, es.note[i].m);
+    es.minimi[i] = Math.min(es.minimi[i], forza);
+    if (!p || forza - es.minimi[i] >= 6) es.armate[i] = true;
     const sentita = es.armate[i] && p;
     if (sentita !== es.sentite[i]) cambiate = true;
     es.sentite[i] = sentita;
   });
-  if (es.sentite[0] && es.sentite[1]) {
+  if (es.sentite.every(Boolean)) {
     if (es.daQuando == null) es.daQuando = ora;
     else if (ora - es.daQuando >= TENUTE) {
       chiudiEsercizio('giusto');
@@ -418,23 +538,26 @@ function tick(ora) {
 function disegna(nuovo) {
   if (!es) return;
   const note = [];
-  const nomi = es.esito && es.esito !== 'giusto';
-  [['basso', es.b, es.mb], ['violino', es.t, es.mt]].forEach(([chiave, g, m], i) => {
+  // i nomi accanto alle note solo con una nota per mano: negli accordi stanno nel messaggio
+  const nomi = es.esito && es.esito !== 'giusto' && es.note.length === 2;
+  es.note.forEach(({ chiave, g, m }, i) => {
     let classe = nuovo ? 'is-new' : '';
     if (es.esito === 'giusto') classe = 'is-ok';
     else if (es.esito) classe = 'is-reveal';
     else if (dati.ingresso === 'midi' ? tenute.has(m) && es.premute.has(m) : es.sentite[i]) classe = 'is-heard';
     note.push({ g, chiave, classe, etichetta: nomi ? nomeNota(g, imp.nomi) : '' });
   });
+  const misure = MISURE[imp.estensione];
+  const fuori = Math.floor(2 * (misure.margine - 0.5)); // mezzi spazi disegnabili fuori dal pentagramma
   for (const s of es.sbagliate) {
     const chiave = s.m >= 60 ? 'violino' : 'basso';
     const nero = gradoDaMidi(s.m) == null;
     const g = gradoDaMidi(nero ? s.m - 1 : s.m);
     const d = g - CHIAVI[chiave].riga;
-    if (d < -7 || d > 15) continue; // troppo lontana dal pentagramma: basta il messaggio
+    if (d < -fuori || d > 8 + fuori) continue; // troppo lontana dal pentagramma: basta il messaggio
     note.push({ g, chiave, classe: 'is-wrong', dx: 3.4, diesis: nero });
   }
-  els.foglio.innerHTML = pentagrammaSVG({ chiavi: ['violino', 'basso'], note, larghezza: 17 });
+  els.foglio.innerHTML = pentagrammaSVG({ chiavi: ['violino', 'basso'], note, larghezza: 17, ...misure });
 }
 
 function dici(html, classe = '') {
@@ -456,7 +579,7 @@ function fine() {
   $('fine-titolo').innerHTML = `${serie.giusti} su ${ESERCIZI}<small>${giudizio(serie.giusti)}</small>`;
   const media = serie.tempi.reduce((a, b) => a + b, 0) / Math.max(1, serie.tempi.length);
   $('fine-tempo').textContent = serie.tempi.length
-    ? `Tempo medio per suonarle: ${secondi(media)}`
+    ? `Tempo medio per suonare ogni esercizio: ${secondi(media)}`
     : 'Nessun esercizio finito in tempo.';
   const sbagliate = Object.entries(serie.errori).sort((a, b) => b[1] - a[1]).slice(0, 3);
   $('fine-sbagliate-titolo').hidden = !sbagliate.length;
@@ -510,16 +633,31 @@ function notaIngresso() {
   $('nota-ingresso').textContent = testo;
 }
 
+// Note per mano e suono dei tasti valgono col MIDI; col microfono una nota per mano.
+function aggiornaOpzioniMidi() {
+  const microfono = dati.ingresso === 'microfono';
+  document.querySelectorAll('input[name="perMano"]').forEach((r) => {
+    r.checked = Number(r.value) === notePerMano();
+    r.disabled = microfono && r.value !== '1';
+  });
+  $('nota-per-mano').textContent = microfono
+    ? 'Col microfono una nota per mano: tante note insieme non le distinguo. Per gli accordi usa il MIDI.'
+    : 'Con 2 o 3 note ti eserciti a leggere gli accordi.';
+  $('riga-suono').hidden = microfono;
+}
+
 function scegliIngresso(valore) {
   dati.ingresso = valore;
   salva();
   document.querySelectorAll('input[name="ingresso"]').forEach((r) => { r.checked = r.value === valore; });
   notaIngresso();
+  aggiornaOpzioniMidi();
   avviso(null);
   if (valore === 'microfono') fondo = null; // nuova calibrazione alla prossima partenza
 }
 
 async function inizia() {
+  if (dati.ingresso === 'midi' && dati.suono) unlockAudio(); // su iPhone l'audio parte solo da un tocco
   avviso(null);
   els.btnInizia.disabled = true;
   els.btnInizia.textContent = 'Un momento…';
@@ -555,6 +693,21 @@ function mostraErrore(codice) {
 document.querySelectorAll('input[name="ingresso"]').forEach((r) => {
   r.addEventListener('change', () => scegliIngresso(r.value));
 });
+document.querySelectorAll('input[name="perMano"]').forEach((r) => {
+  r.addEventListener('change', () => {
+    dati.perMano = Number(r.value);
+    salva();
+  });
+});
+const interruttoreSuono = document.querySelector('input[name="suono"]');
+interruttoreSuono.checked = dati.suono;
+interruttoreSuono.addEventListener('change', () => {
+  dati.suono = interruttoreSuono.checked;
+  salva();
+  if (dati.suono) unlockAudio();
+  else for (const v of voci.values()) v.rilascia();
+});
+
 document.querySelectorAll('input[name="difficolta"]').forEach((r) => {
   r.checked = r.value === dati.difficolta;
   r.addEventListener('change', () => {
@@ -590,12 +743,12 @@ function avvisoMicrofono() {
   }
 }
 
-const firmaNote = () => `${imp.tagli} ${noteAccese('basso', imp).join()} ${noteAccese('violino', imp).join()}`;
+const firmaNote = () => `${imp.estensione} ${noteAccese('basso', imp).join()} ${noteAccese('violino', imp).join()}`;
 let primaDelleImpostazioni = '';
 
 $('btn-impostazioni').addEventListener('click', () => {
   form.nomi.value = imp.nomi;
-  form.tagli.checked = imp.tagli;
+  form.estensione.value = imp.estensione;
   $('scelta-avviso').textContent = '';
   scelta.disegna();
   avvisoMicrofono();
@@ -615,8 +768,8 @@ form.addEventListener('change', (e) => {
   if (e.target.name === 'nomi') {
     imp.nomi = e.target.value;
     if (es) disegna(false);
-  } else if (e.target.name === 'tagli') {
-    imp.tagli = e.target.checked;
+  } else if (e.target.name === 'estensione') {
+    imp.estensione = e.target.value;
     disegnaAnteprima();
     scelta.disegna();
     avvisoMicrofono();

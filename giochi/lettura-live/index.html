@@ -35,7 +35,7 @@
     <!-- Prima di cominciare -->
     <main class="pannello" id="pronto">
       <div class="carta anteprima" id="anteprima"></div>
-      <p class="intro">Sul pentagramma doppio compaiono due note, una per chiave: suonale insieme prima che finisca il tempo. Venti esercizi per serie.</p>
+      <p class="intro">Sul pentagramma doppio compaiono le note da suonare, a destra e a sinistra: suonale insieme prima che finisca il tempo. Venti esercizi per serie.</p>
 
       <div class="setting setting-stacked">
         <span class="setting-text"><span id="lbl-ingresso">Come ti ascolto</span></span>
@@ -54,6 +54,20 @@
           <label><input type="radio" name="difficolta" value="difficile"><span>Difficile<small>3 s</small></span></label>
         </div>
       </div>
+
+      <div class="setting setting-stacked">
+        <span class="setting-text"><span id="lbl-per-mano">Note per mano</span><small id="nota-per-mano"></small></span>
+        <div class="segmented segmented-wide" role="radiogroup" aria-labelledby="lbl-per-mano">
+          <label><input type="radio" name="perMano" value="1"><span>1 nota</span></label>
+          <label><input type="radio" name="perMano" value="2"><span>2 note</span></label>
+          <label><input type="radio" name="perMano" value="3"><span>3 note</span></label>
+        </div>
+      </div>
+
+      <label class="setting" id="riga-suono">
+        <span class="setting-text"><span>Suono dei tasti</span><small>Il telefono suona le note che premi</small></span>
+        <input type="checkbox" class="switch" role="switch" name="suono">
+      </label>
 
       <p class="avviso" id="avviso" role="alert" hidden></p>
 
@@ -120,10 +134,14 @@
             <label><input type="radio" name="nomi" value="en"><span>C D E</span></label>
           </div>
         </div>
-        <label class="setting">
-          <span class="setting-text"><span>Tagli addizionali</span><small>Fino a 2 tagli sopra e sotto ogni pentagramma</small></span>
-          <input type="checkbox" class="switch" role="switch" name="tagli">
-        </label>
+        <div class="setting setting-stacked">
+          <span class="setting-text"><span id="lbl-estensione">Estensione</span><small>Vale per tutti i giochi di lettura</small></span>
+          <div class="segmented segmented-wide estensione" role="radiogroup" aria-labelledby="lbl-estensione">
+            <label><input type="radio" name="estensione" value="base"><span>Sul rigo<small>e Do centrale</small></span></label>
+            <label><input type="radio" name="estensione" value="tagli"><span>2 tagli<small>sopra e sotto</small></span></label>
+            <label><input type="radio" name="estensione" value="tastiera"><span>49 tasti<small>fino a 4 tagli</small></span></label>
+          </div>
+        </div>
         <h3>Note in gioco</h3>
         <p>Tocca una nota per toglierla o rimetterla. La scelta vale anche per Riconosci la nota.</p>
         <div class="scelta" id="scelta-note"></div>

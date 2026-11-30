@@ -196,3 +196,14 @@
   color: oklch(0.82 0.11 30);
   font-size: var(--step--1);
 }
+
+/* l'estensione nelle impostazioni: tre scelte su due righe */
+.estensione label > span {
+  text-align: center;
+}
+
+.estensione small {
+  display: block;
+  font-weight: 500;
+  opacity: 0.75;
+}

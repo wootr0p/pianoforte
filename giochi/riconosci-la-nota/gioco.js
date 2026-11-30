@@ -2,7 +2,7 @@
 // Serie di 20 note; le sbagliate tornano più avanti nella stessa serie.
 
 import {
-  pentagrammaSVG, nomeNota, nomiNote, posizione, lettera, grado, CHIAVI,
+  pentagrammaSVG, nomeNota, nomiNote, posizione, lettera, grado, CHIAVI, MISURE,
 } from '../../comune/pentagramma.js';
 import {
   impostazioni, salvaImpostazioni, scegliPesato, segna, secondi, idNota, noteAccese, montaSceltaNote,
@@ -120,6 +120,7 @@ function disegna(nuova) {
     note: [{ g: voce.g, chiave: voce.chiave, classe, etichetta }],
     larghezza: 13,
     titolo: `Una nota in ${CHIAVI[voce.chiave].nome}`,
+    margine: MISURE[imp.estensione].margine,
   });
 }
 
@@ -213,7 +214,7 @@ const form = els.sheet.querySelector('form');
 
 $('btn-impostazioni').addEventListener('click', () => {
   form.nomi.value = imp.nomi;
-  form.tagli.checked = imp.tagli;
+  form.estensione.value = imp.estensione;
   $('scelta-avviso').textContent = '';
   disegnaScelta();
   primaDelleImpostazioni = firmaNote();
@@ -241,8 +242,8 @@ form.addEventListener('change', (e) => {
     creaTasti();
     aggiornaTasti();
     if (nota) disegna(false);
-  } else if (e.target.name === 'tagli') {
-    imp.tagli = e.target.checked;
+  } else if (e.target.name === 'estensione') {
+    imp.estensione = e.target.value;
     disegnaScelta();
   }
   salvaImpostazioni(imp);

@@ -36,15 +36,28 @@ export const CHIAVI = {
   basso: { nome: 'chiave di basso', riga: grado('G2'), origine: grado('F3'), glifo: chiaveBasso },
 };
 
-// Le note in gioco: sul pentagramma (e appena fuori, senza tagli) più il Do centrale;
-// con i tagli addizionali, fino a 2 tagli sopra e sotto.
+// Le note in gioco, secondo l'estensione scelta:
+//  base     sul pentagramma (e appena fuori, senza tagli) più il Do centrale
+//  tagli    fino a 2 tagli sopra e sotto
+//  tastiera tutta una tastiera a 49 tasti, dal Do2 al Do6: ogni chiave copre tre
+//           ottave, fino a 4 tagli (violino Do3–Do6, basso Do2–Do5)
+export const ESTENSIONI_NOME = ['base', 'tagli', 'tastiera'];
 const ESTENSIONI = {
-  violino: { base: ['C4', 'G5'], tagli: ['A3', 'C6'] },
-  basso: { base: ['F2', 'C4'], tagli: ['C2', 'E4'] },
+  violino: { base: ['C4', 'G5'], tagli: ['A3', 'C6'], tastiera: ['C3', 'C6'] },
+  basso: { base: ['F2', 'C4'], tagli: ['C2', 'E4'], tastiera: ['C2', 'C5'] },
 };
 
-export function noteInGioco(chiave, tagli = false) {
-  const [da, a] = ESTENSIONI[chiave][tagli ? 'tagli' : 'base'].map(grado);
+// Quanto spazio lasciare sopra e sotto i pentagrammi (e fra i due del doppio), in spazi.
+export const MISURE = {
+  base: { margine: 3.4, gap: 6 },
+  tagli: { margine: 3.4, gap: 6 },
+  tastiera: { margine: 5.4, gap: 8 },
+};
+
+const estensioneDa = (e) => (e === true ? 'tagli' : ESTENSIONI_NOME.includes(e) ? e : 'base');
+
+export function noteInGioco(chiave, estensione = 'base') {
+  const [da, a] = ESTENSIONI[chiave][estensioneDa(estensione)].map(grado);
   const out = [];
   for (let g = da; g <= a; g++) out.push(g);
   return out;
@@ -69,8 +82,8 @@ export function posizione(g, chiave) {
 const SP = 10; // uno spazio del pentagramma, in unità del viewBox
 const S = SP / 250; // il font Bravura misura 250 unità per spazio
 const TESTA = (422 / 250) * SP; // larghezza della semibreve
-const GAP = 6; // spazi fra i due pentagrammi del doppio
-const SOPRA = 3.4; // margine sopra e sotto, in spazi: 2 tagli e mezza testa
+const GAP = 6; // spazi fra i due pentagrammi del doppio (di base)
+const SOPRA = 3.4; // margine sopra e sotto, in spazi: 2 tagli e mezza testa (di base)
 const ATTR = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n = (v) => Math.round(v * 100) / 100;
 
@@ -79,15 +92,17 @@ const n = (v) => Math.round(v * 100) / 100;
  * note: [{ g, chiave, classe?, etichetta?, dx?, diesis?, tocco? }]  dx in spazi, per affiancare una nota
  *   tocco: { id, attiva, etichetta, passo } rende la nota un interruttore (una colonna da toccare)
  * evidenzia: [{ g, chiave }]  righe da colorare (le note guida)
- * larghezza: in spazi
+ * larghezza: in spazi; margine e gap (in spazi) per le note lontane dal pentagramma, vedi MISURE
  */
-export function pentagrammaSVG({ chiavi = ['violino'], note = [], evidenzia = [], larghezza = 15, titolo = '' } = {}) {
+export function pentagrammaSVG({
+  chiavi = ['violino'], note = [], evidenzia = [], larghezza = 15, titolo = '', margine = SOPRA, gap = GAP,
+} = {}) {
   const doppio = chiavi.length > 1;
   const sx = (doppio ? 2.6 : 0.8) * SP; // inizio delle righe
   const W = larghezza * SP;
   const altezzaPent = 4 * SP;
-  const H = (SOPRA * 2 + 4 * chiavi.length + (doppio ? GAP : 0)) * SP;
-  const cima = (i) => SOPRA * SP + i * (4 + GAP) * SP;
+  const H = (margine * 2 + 4 * chiavi.length + (doppio ? gap : 0)) * SP;
+  const cima = (i) => margine * SP + i * (4 + gap) * SP;
   const fondo = (i) => cima(i) + altezzaPent;
   const indice = (chiave) => Math.max(0, chiavi.indexOf(chiave));
   const y = (g, chiave) => fondo(indice(chiave)) - (g - CHIAVI[chiave].riga) * (SP / 2);

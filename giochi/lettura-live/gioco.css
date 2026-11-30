@@ -15,7 +15,8 @@
   padding: 0 6px;
 }
 
-@media (max-height: 700px) {
+/* sui telefoni le impostazioni hanno la precedenza: l'anteprima solo sugli schermi alti */
+@media (max-height: 900px) {
   .anteprima {
     display: none;
   }

@@ -10,10 +10,12 @@ function errore(codice) {
 }
 
 /**
- * onNota({ acceso, nota, t }): nota MIDI (60 = Do centrale), t = performance.now() del messaggio.
+ * onNota({ acceso, nota, t, forza }): nota MIDI (60 = Do centrale), t = performance.now()
+ *   del messaggio, forza = velocity da 0 a 1.
  * onIngressi(nomi): elenco dei dispositivi collegati, a ogni cambio.
+ * onPedale(giu): pedale di risonanza premuto o lasciato.
  */
-export async function apriMidi({ onNota, onIngressi }) {
+export async function apriMidi({ onNota, onIngressi, onPedale = () => {} }) {
   if (!midiSupportato()) throw errore('non-supportato');
   let accesso;
   try {
@@ -26,8 +28,9 @@ export async function apriMidi({ onNota, onIngressi }) {
     const [stato, nota, velocita] = ev.data;
     const comando = stato & 0xf0;
     const t = ev.timeStamp || performance.now();
-    if (comando === 0x90 && velocita > 0) onNota({ acceso: true, nota, t });
+    if (comando === 0x90 && velocita > 0) onNota({ acceso: true, nota, t, forza: velocita / 127 });
     else if (comando === 0x80 || (comando === 0x90 && velocita === 0)) onNota({ acceso: false, nota, t });
+    else if (comando === 0xb0 && nota === 64) onPedale(velocita >= 64); // control change 64: pedale
   };
 
   const collegati = () => [...accesso.inputs.values()].filter((i) => i.state !== 'disconnected');

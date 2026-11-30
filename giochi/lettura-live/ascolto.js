@@ -139,6 +139,15 @@ export function livello(spettro, fondo, hzPerBin) {
   return 10 * Math.log10(suono / silenzio);
 }
 
+// Quanto si sente una nota (dB sopra il rumore): la fondamentale, o per le note gravi
+// la più debole fra 2ª e 3ª armonica. 0 se non si sente.
+export function forzaNota(spettro, fondo, hzPerBin, m) {
+  const f = frequenza(m);
+  const db = (x) => picco(spettro, fondo, hzPerBin, x);
+  const v = Math.max(db(f), f < 140 ? Math.min(db(2 * f), db(3 * f)) : -Infinity);
+  return Number.isFinite(v) ? Math.max(0, v) : 0;
+}
+
 // Per ogni nota attesa (MIDI): c'è, nell'ottava giusta?
 export function verifica(spettro, fondo, hzPerBin, attese) {
   const db = (f) => picco(spettro, fondo, hzPerBin, f);
