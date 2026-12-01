@@ -33,6 +33,15 @@ export const SECTIONS = [
       </div>
       <h2>Contare dalle note guida</h2>
       <p>Da una riga allo spazio vicino c’è la nota successiva; da una riga alla riga vicina si salta una nota.</p>
+      <h2>Diesis, bemolli e armatura</h2>
+      <p>Il diesis ♯ alza la nota di un semitono: è il tasto subito a destra. Il bemolle ♭ la abbassa: il tasto subito a sinistra. Il bequadro ♮ la riporta naturale.</p>
+      <div class="pg-guide">
+        <figure>
+          <div data-widget="pentagramma" data-chiavi="violino" data-note="F#4@violino" data-armatura="2" data-larghezza="10.5"></div>
+          <figcaption><strong>Armatura</strong> I segni dopo la chiave valgono per tutta la riga o lo spazio, in ogni ottava. In Re maggiore (Fa♯ e Do♯) questa nota è Fa♯.</figcaption>
+        </figure>
+      </div>
+      <p>Nei giochi scegli quali diesis e bemolli accendere, o le scale su cui esercitarti: le note escono con l’armatura della scala.</p>
     `,
   },
 ];

@@ -3,10 +3,10 @@
 // esercizio secondo la difficoltà, serie di 20.
 
 import {
-  pentagrammaSVG, noteInGioco, nomeNota, posizione, grado, midiDi, gradoDaMidi, CHIAVI, MISURE,
+  pentagrammaSVG, noteInGioco, nomeNota, posizione, daSigla, grado, midiDi, gradoDaMidi, CHIAVI, MISURE, SCALA_PER_ID,
 } from '../../comune/pentagramma.js';
 import {
-  impostazioni, salvaImpostazioni, segna, secondi, idNota, noteAccese, montaSceltaNote,
+  impostazioni, salvaImpostazioni, segna, secondi, idNota, noteDi, scegliScala, montaSceltaNote,
 } from '../../comune/lettura.js';
 import { createStore } from '../../comune/memoria.js';
 import { playNote, unlockAudio } from '../../comune/suono.js';
@@ -65,11 +65,18 @@ const els = {
 
 // ---------- Nomi ----------
 
-const NERI = { 1: 0, 3: 1, 6: 3, 8: 4, 10: 5 }; // tasto nero → lettera sotto
-function nomeMidi(m) {
+function nomeMidi(m, conBemolli = false) {
   const g = gradoDaMidi(m);
   if (g != null) return nomeNota(g, imp.nomi);
-  return `${nomeNota(NERI[((m % 12) + 12) % 12], imp.nomi)}♯`;
+  return conBemolli ? nomeNota(gradoDaMidi(m + 1), imp.nomi, -1) : nomeNota(gradoDaMidi(m - 1), imp.nomi, 1);
+}
+
+// La chiave di una nota suonata, e se la sua armatura ha bemolli (per scrivere i tasti neri).
+const chiaveDi = (m) => (m >= 60 ? 'violino' : 'basso');
+function bemolliIn(chiave) {
+  if (!es || !es.scale) return false;
+  const sc = chiave === 'violino' ? es.scale.destra : es.scale.sinistra;
+  return Boolean(sc && sc.armatura < 0);
 }
 
 // ---------- Schermate ----------
@@ -197,20 +204,20 @@ function pesoNota(id) {
   return 1 + (s.sbagliate / s.viste) * 4 + (s.ultima === 'sbagliata' ? 2 : 0);
 }
 
-// Tutte le coppie possibili: una nota per chiave, quella del violino più alta.
-// Col microfono niente coppie ambigue e niente note dell'esercizio prima.
+// Tutte le coppie possibili: una nota per chiave (oggetti { g, alt, id }), quella del
+// violino più alta. Col microfono niente coppie ambigue e niente note dell'esercizio prima.
 function coppie(bassi, alti, conPrec) {
   const microfono = dati.ingresso === 'microfono';
   const prec = conPrec ? serie && serie.prec : null;
   const out = [];
   for (const b of bassi) {
     for (const t of alti) {
-      const mb = midiDi(b);
-      const mt = midiDi(t);
+      const mb = midiDi(b.g, b.alt);
+      const mt = midiDi(t.g, t.alt);
       if (mt <= mb) continue;
       if (microfono && coppiaAmbigua(mb, mt)) continue;
       if (prec) {
-        if (b === prec.b && t === prec.t) continue;
+        if (mb === prec.mb && mt === prec.mt) continue;
         // col microfono le note di prima suonano ancora: niente note in comune
         if (microfono && [mb, mt].some((m) => m === prec.mb || m === prec.mt)) continue;
       }
@@ -220,14 +227,16 @@ function coppie(bassi, alti, conPrec) {
   return out;
 }
 
-// Con le note scelte; se non bastano, prima rinuncio a cambiare rispetto
-// all'esercizio di prima, poi (solo col microfono) uso tutte le note.
-function coppieInGioco() {
-  const bassi = noteAccese('basso', imp);
-  const alti = noteAccese('violino', imp);
+const naturaliDi = (chiave) => noteInGioco(chiave, imp.estensione).map((g) => ({ g, alt: 0, id: idNota(chiave, g) }));
+
+// Con le note in gioco; se non bastano, prima rinuncio a cambiare rispetto
+// all'esercizio di prima, poi (solo col microfono) uso le naturali.
+function coppieInGioco(scale) {
+  const bassi = noteDi('basso', imp, scale.sinistra);
+  const alti = noteDi('violino', imp, scale.destra);
   let lista = coppie(bassi, alti, true);
   if (!lista.length) lista = coppie(bassi, alti, false);
-  if (!lista.length) lista = coppie(noteInGioco('basso', imp.estensione), noteInGioco('violino', imp.estensione), false);
+  if (!lista.length) lista = coppie(naturaliDi('basso'), naturaliDi('violino'), false);
   return lista;
 }
 
@@ -241,12 +250,12 @@ function scegliPesata(lista, peso) {
   return lista[lista.length - 1];
 }
 
-function scegliCoppia() {
-  return scegliPesata(coppieInGioco(), (c) => pesoNota(idNota('basso', c.b)) + pesoNota(idNota('violino', c.t)));
+function scegliCoppia(scale) {
+  return scegliPesata(coppieInGioco(scale), (c) => pesoNota(c.b.id) + pesoNota(c.t.id));
 }
 
-// Accordi di una mano: k note diverse, niente seconde (sul pentagramma le teste
-// si toccherebbero), tutte entro un'ottava.
+// Accordi di una mano (note { g, alt, id } in ordine): k note su righe e spazi diversi,
+// niente seconde (sul pentagramma le teste si toccherebbero), tutte entro un'ottava.
 function accordiMano(note, k) {
   const out = [];
   const scelte = [];
@@ -256,10 +265,10 @@ function accordiMano(note, k) {
       return;
     }
     for (let i = da; i < note.length; i++) {
-      const g = note[i];
-      if (scelte.length && g - scelte[scelte.length - 1] < 2) continue;
-      if (scelte.length && g - scelte[0] > 7) break;
-      scelte.push(g);
+      const { g } = note[i];
+      if (scelte.length && g - scelte[scelte.length - 1].g < 2) continue;
+      if (scelte.length && g - scelte[0].g > 7) break;
+      scelte.push(note[i]);
       prova(i + 1);
       scelte.pop();
     }
@@ -267,35 +276,48 @@ function accordiMano(note, k) {
   return out;
 }
 
-const pesoAccordo = (chiave, accordo) => accordo.reduce((a, g) => a + pesoNota(idNota(chiave, g)), 0);
-const firma = (sinistra, destra) => `${sinistra.join(',')}|${destra.join(',')}`;
+const pesoAccordo = (accordo) => accordo.reduce((a, x) => a + pesoNota(x.id), 0);
+const firma = (sinistra, destra) => [...sinistra, ...destra].map((x) => x.id).join(',');
+const midiDiNota = (x) => midiDi(x.g, x.alt);
 
 // Un accordo per mano, la destra tutta sopra la sinistra. Con le note scelte; se non
 // bastano, prima rinuncio a cambiare rispetto all'esercizio di prima, poi uso tutte le note.
-function scegliAccordi(k) {
+function scegliAccordi(k, scale) {
+  const bassi = noteDi('basso', imp, scale.sinistra);
+  const alti = noteDi('violino', imp, scale.destra);
   const tentativi = [
-    [noteAccese('basso', imp), noteAccese('violino', imp), true],
-    [noteAccese('basso', imp), noteAccese('violino', imp), false],
-    [noteInGioco('basso', imp.estensione), noteInGioco('violino', imp.estensione), false],
+    [bassi, alti, true],
+    [bassi, alti, false],
+    [naturaliDi('basso'), naturaliDi('violino'), false],
   ];
   for (const [bassi, alti, conPrec] of tentativi) {
     const sinistre = accordiMano(bassi, k);
     let destre = accordiMano(alti, k);
     for (let volta = 0; volta < 40 && destre.length; volta++) {
-      const destra = scegliPesata(destre, (a) => pesoAccordo('violino', a));
-      const sotto = midiDi(destra[0]);
-      const adatte = sinistre.filter((a) => midiDi(a[a.length - 1]) < sotto
+      const destra = scegliPesata(destre, pesoAccordo);
+      const sotto = Math.min(...destra.map(midiDiNota));
+      const adatte = sinistre.filter((a) => Math.max(...a.map(midiDiNota)) < sotto
         && !(conPrec && serie.prec && serie.prec.firma === firma(a, destra)));
-      if (adatte.length) return { sinistra: scegliPesata(adatte, (a) => pesoAccordo('basso', a)), destra };
+      if (adatte.length) return { sinistra: scegliPesata(adatte, pesoAccordo), destra };
       destre = destre.filter((a) => a !== destra);
     }
   }
   return null;
 }
 
+// Le scale dell'esercizio (modo "scale"): stessa per le due mani o diverse; cambiano a
+// ogni esercizio o restano per tutta la serie.
+function scegliScale(prima) {
+  if (imp.fonte !== 'scale') return { sinistra: null, destra: null };
+  const destra = scegliScala(imp, prima && prima.destra);
+  const sinistra = imp.mani === 'diverse' ? scegliScala(imp, destra) : destra;
+  return { sinistra, destra };
+}
+
 function nuovaSerie() {
   clearTimeout(attesa);
-  serie = { n: 0, giusti: 0, tempi: [], errori: {}, prec: null };
+  serie = { n: 0, giusti: 0, tempi: [], errori: {}, prec: null, scale: null };
+  serie.scale = scegliScale(null);
   vedi('gioco');
   aggiornaAscolto();
   if (dati.ingresso === 'microfono' && !fondo) {
@@ -331,22 +353,25 @@ function prossimo() {
   }
   serie.n++;
   const k = notePerMano();
+  const scale = imp.fonte === 'scale' && imp.ruota ? scegliScale(serie.prec && serie.prec.scale) : serie.scale;
   let sinistra;
   let destra;
-  const accordi = k > 1 ? scegliAccordi(k) : null;
+  const accordi = k > 1 ? scegliAccordi(k, scale) : null;
   if (accordi) {
     ({ sinistra, destra } = accordi);
   } else {
-    const c = scegliCoppia();
+    const c = scegliCoppia(scale);
     sinistra = [c.b];
     destra = [c.t];
   }
   const note = [
-    ...sinistra.map((g) => ({ chiave: 'basso', g, m: midiDi(g) })),
-    ...destra.map((g) => ({ chiave: 'violino', g, m: midiDi(g) })),
+    ...sinistra.map((x) => ({ chiave: 'basso', g: x.g, alt: x.alt, id: idNota('basso', x.g, x.alt), m: midiDiNota(x) })),
+    ...destra.map((x) => ({ chiave: 'violino', g: x.g, alt: x.alt, id: idNota('violino', x.g, x.alt), m: midiDiNota(x) })),
   ];
   // b, t, mb, mt: la nota più bassa di ogni mano (servono a coppie() e ai test)
-  const prec = { b: sinistra[0], t: destra[0], mb: midiDi(sinistra[0]), mt: midiDi(destra[0]), firma: firma(sinistra, destra) };
+  const prec = {
+    b: sinistra[0].g, t: destra[0].g, mb: midiDiNota(sinistra[0]), mt: midiDiNota(destra[0]), firma: firma(sinistra, destra), scale,
+  };
   serie.prec = prec;
   es = {
     ...prec,
@@ -391,17 +416,17 @@ function chiudiEsercizio(esito) {
     serie.tempi.push(tempo);
     dici('Giusto', 'is-ok');
   } else {
-    const nomiDi = (gradi) => gradi.map((g) => nomeNota(g, imp.nomi)).join(' ');
+    const nomiDi = (mano) => mano.map((x) => nomeNota(x.g, imp.nomi, x.alt)).join(' ');
     const nomi = es.note.length === 2
-      ? `<b>${nomeNota(es.b, imp.nomi)}</b> e <b>${nomeNota(es.t, imp.nomi)}</b>`
+      ? `<b>${nomiDi(es.sinistra)}</b> e <b>${nomiDi(es.destra)}</b>`
       : `<b>${nomiDi(es.sinistra)}</b> a sinistra e <b>${nomiDi(es.destra)}</b> a destra`;
     dici(esito === 'scaduto' ? `Tempo scaduto: erano ${nomi}` : `Erano ${nomi}`, 'is-wrong');
   }
   // statistiche per nota: sbagliata se non l'hai suonata (o sentita) in tempo
-  es.note.forEach(({ chiave, g, m }, i) => {
+  es.note.forEach(({ id, m }, i) => {
     const ok = giusto || (dati.ingresso === 'midi' ? es.premute.has(m) : es.sentite[i]);
-    segna(dati.stats, idNota(chiave, g), ok);
-    if (!ok) contaErrore(chiave, g);
+    segna(dati.stats, id, ok);
+    if (!ok) contaErrore(id);
   });
   salva();
   disegna(false);
@@ -409,8 +434,7 @@ function chiudiEsercizio(esito) {
   attesa = setTimeout(prossimo, giusto ? PAUSA_GIUSTO : PAUSA_SCADUTO);
 }
 
-function contaErrore(chiave, g) {
-  const id = idNota(chiave, g);
+function contaErrore(id) {
   serie.errori[id] = (serie.errori[id] || 0) + 1;
 }
 
@@ -447,8 +471,8 @@ function onNota({ acceso, nota, t, forza = 0.7 }) {
     const chiave = nota >= 60 ? 'violino' : 'basso';
     const stesse = es.note.filter((x) => x.chiave === chiave);
     const vicina = (stesse.length ? stesse : es.note).reduce((a, x) => (Math.abs(x.m - nota) < Math.abs(a.m - nota) ? x : a));
-    contaErrore(vicina.chiave, vicina.g);
-    dici(`Hai suonato <b>${nomeMidi(nota)}</b>: riprova`, 'is-wrong');
+    contaErrore(vicina.id);
+    dici(`Hai suonato <b>${nomeMidi(nota, bemolliIn(chiaveDi(nota)))}</b>: riprova`, 'is-wrong');
   }
   disegna(false);
 }
@@ -540,24 +564,28 @@ function disegna(nuovo) {
   const note = [];
   // i nomi accanto alle note solo con una nota per mano: negli accordi stanno nel messaggio
   const nomi = es.esito && es.esito !== 'giusto' && es.note.length === 2;
-  es.note.forEach(({ chiave, g, m }, i) => {
+  es.note.forEach(({ chiave, g, alt, m }, i) => {
     let classe = nuovo ? 'is-new' : '';
     if (es.esito === 'giusto') classe = 'is-ok';
     else if (es.esito) classe = 'is-reveal';
     else if (dati.ingresso === 'midi' ? tenute.has(m) && es.premute.has(m) : es.sentite[i]) classe = 'is-heard';
-    note.push({ g, chiave, classe, etichetta: nomi ? nomeNota(g, imp.nomi) : '' });
+    note.push({ g, alt, chiave, classe, etichetta: nomi ? nomeNota(g, imp.nomi, alt) : '' });
   });
+  const armatura = { violino: es.scale.destra ? es.scale.destra.armatura : 0, basso: es.scale.sinistra ? es.scale.sinistra.armatura : 0 };
   const misure = MISURE[imp.estensione];
   const fuori = Math.floor(2 * (misure.margine - 0.5)); // mezzi spazi disegnabili fuori dal pentagramma
   for (const s of es.sbagliate) {
     const chiave = s.m >= 60 ? 'violino' : 'basso';
+    // un tasto nero si scrive coi bemolli se l'armatura ha bemolli, se no coi diesis
+    const conBemolli = armatura[chiave] < 0;
     const nero = gradoDaMidi(s.m) == null;
-    const g = gradoDaMidi(nero ? s.m - 1 : s.m);
+    const g = nero ? gradoDaMidi(conBemolli ? s.m + 1 : s.m - 1) : gradoDaMidi(s.m);
+    const alt = nero ? (conBemolli ? -1 : 1) : 0;
     const d = g - CHIAVI[chiave].riga;
     if (d < -fuori || d > 8 + fuori) continue; // troppo lontana dal pentagramma: basta il messaggio
-    note.push({ g, chiave, classe: 'is-wrong', dx: 3.4, diesis: nero });
+    note.push({ g, alt, chiave, classe: 'is-wrong', dx: alt ? 4.6 : 3.4 }); // col segno, un po' più in là
   }
-  els.foglio.innerHTML = pentagrammaSVG({ chiavi: ['violino', 'basso'], note, larghezza: 17, ...misure });
+  els.foglio.innerHTML = pentagrammaSVG({ chiavi: ['violino', 'basso'], note, armatura, larghezza: 17, ...misure });
 }
 
 function dici(html, classe = '') {
@@ -586,11 +614,11 @@ function fine() {
   $('fine-sbagliate').innerHTML = sbagliate.length
     ? sbagliate.map(([id, volte]) => {
       const [chiave, sig] = id.split(':');
-      const g = grado(sig);
+      const { g, alt } = daSigla(sig);
       return `
         <li>
-          <div class="carta">${pentagrammaSVG({ chiavi: [chiave], note: [{ g, chiave, classe: 'is-reveal' }], larghezza: 10 })}</div>
-          <div><b>${nomeNota(g, imp.nomi)}</b><span>${posizione(g, chiave)} in ${CHIAVI[chiave].nome}${volte > 1 ? `, ${volte} volte` : ''}</span></div>
+          <div class="carta">${pentagrammaSVG({ chiavi: [chiave], note: [{ g, alt, chiave, classe: 'is-reveal' }], larghezza: 10 })}</div>
+          <div><b>${nomeNota(g, imp.nomi, alt)}</b><span>${posizione(g, chiave)} in ${CHIAVI[chiave].nome}${volte > 1 ? `, ${volte} volte` : ''}</span></div>
         </li>`;
     }).join('')
     : '<li><span class="nessuna">Nessuna nota sbagliata.</span></li>';
@@ -733,17 +761,20 @@ $('btn-cambia').addEventListener('click', ferma);
 const form = els.sheet.querySelector('form');
 
 // Note in gioco: la stessa scelta di Riconosci la nota.
-const scelta = montaSceltaNote({ box: $('scelta-note'), avviso: $('scelta-avviso'), imp, onCambia: avvisoMicrofono });
+const scelta = montaSceltaNote({ box: $('scelta-note'), avviso: $('scelta-avviso'), imp, onCambia: avvisoMicrofono, mani: true });
 
 // Col microfono alcune coppie non si distinguono: se con le note scelte non ne resta nessuna, lo dico.
 function avvisoMicrofono() {
   if (dati.ingresso !== 'microfono') return;
-  if (!coppie(noteAccese('basso', imp), noteAccese('violino', imp), false).length) {
+  const prova = imp.fonte === 'scale'
+    ? imp.scale.every((id) => !coppie(noteDi('basso', imp, SCALA_PER_ID[id]), noteDi('violino', imp, SCALA_PER_ID[id]), false).length)
+    : !coppie(noteDi('basso', imp), noteDi('violino', imp), false).length;
+  if (prova) {
     $('scelta-avviso').textContent = 'Col microfono queste note non bastano per fare coppie distinguibili: finché non ne accendi altre uso tutte le note.';
   }
 }
 
-const firmaNote = () => `${imp.estensione} ${noteAccese('basso', imp).join()} ${noteAccese('violino', imp).join()}`;
+const firmaNote = () => JSON.stringify([imp.estensione, imp.fonte, imp.escluse, imp.alterate, imp.scale, imp.ruota, imp.mani]);
 let primaDelleImpostazioni = '';
 
 $('btn-impostazioni').addEventListener('click', () => {

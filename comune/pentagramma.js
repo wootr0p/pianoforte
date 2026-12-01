@@ -1,9 +1,12 @@
 // Pentagramma in SVG: chiave di violino, di basso, o doppio con la graffa.
 //
-// Le note sono naturali (niente alterazioni) e si indicano col "grado":
-// ottava × 7 + lettera, con Do = 0 … Si = 6. Do centrale (Do4, MIDI 60) = 28.
+// Una nota si indica col "grado" (dove sta sul pentagramma: ottava × 7 + lettera,
+// con Do = 0 … Si = 6; Do centrale, MIDI 60, = 28) e con l'alterazione alt:
+// 1 diesis, -1 bemolle, 0 naturale.
 
-import { chiaveViolino, chiaveBasso, semibreve, graffa, diesis } from './glifi.js';
+import {
+  chiaveViolino, chiaveBasso, semibreve, graffa, diesis, bemolle, bequadro,
+} from './glifi.js';
 
 const LETTERE = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NOMI = {
@@ -12,17 +15,58 @@ const NOMI = {
 };
 const SEMITONI = [0, 2, 4, 5, 7, 9, 11];
 
-export const grado = (nome) => {
-  const m = /^([A-G])(-?\d)$/.exec(nome);
+const SEGNO = { 1: '♯', '-1': '♭', 0: '' };
+
+// "G4", "F#4", "Bb3" → { g, alt }
+export function daSigla(nome) {
+  const m = /^([A-G])(#|b)?(-?\d)$/.exec(nome);
   if (!m) throw new Error(`Nota non valida: ${nome}`);
-  return Number(m[2]) * 7 + LETTERE.indexOf(m[1]);
-};
+  return { g: Number(m[3]) * 7 + LETTERE.indexOf(m[1]), alt: m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0 };
+}
+export const grado = (nome) => daSigla(nome).g;
 export const lettera = (g) => ((g % 7) + 7) % 7;
 export const ottava = (g) => Math.floor(g / 7);
-export const sigla = (g) => LETTERE[lettera(g)] + ottava(g); // "G4"
-export const midiDi = (g) => 12 * (ottava(g) + 1) + SEMITONI[lettera(g)];
-export const nomeNota = (g, lingua = 'it') => (NOMI[lingua] || NOMI.it)[lettera(g)];
+export const sigla = (g, alt = 0) => LETTERE[lettera(g)] + (alt === 1 ? '#' : alt === -1 ? 'b' : '') + ottava(g);
+export const midiDi = (g, alt = 0) => 12 * (ottava(g) + 1) + SEMITONI[lettera(g)] + alt;
+export const nomeNota = (g, lingua = 'it', alt = 0) => (NOMI[lingua] || NOMI.it)[lettera(g)] + SEGNO[alt];
 export const nomiNote = (lingua = 'it') => NOMI[lingua] || NOMI.it;
+
+// ---------- Scale maggiori e armature ----------
+
+const DIESIS_IN_ORDINE = [3, 0, 4, 1, 5, 2, 6]; // Fa Do Sol Re La Mi Si
+const BEMOLLI_IN_ORDINE = [6, 2, 5, 1, 4, 0, 3]; // Si Mi La Re Sol Do Fa
+
+// L'alterazione che l'armatura dà a una lettera (armatura: +n diesis, -n bemolli).
+export function altInArmatura(armatura, l) {
+  if (armatura > 0) return DIESIS_IN_ORDINE.slice(0, armatura).includes(l) ? 1 : 0;
+  if (armatura < 0) return BEMOLLI_IN_ORDINE.slice(0, -armatura).includes(l) ? -1 : 0;
+  return 0;
+}
+
+// Le 12 scale maggiori, senza doppioni enarmonici (Fa♯ = Sol♭, Do♯ = Re♭, Do♭ = Si).
+export const SCALE = [
+  { id: 'C', l: 0, alt: 0, armatura: 0 },
+  { id: 'G', l: 4, alt: 0, armatura: 1 },
+  { id: 'D', l: 1, alt: 0, armatura: 2 },
+  { id: 'A', l: 5, alt: 0, armatura: 3 },
+  { id: 'E', l: 2, alt: 0, armatura: 4 },
+  { id: 'B', l: 6, alt: 0, armatura: 5 },
+  { id: 'F', l: 3, alt: 0, armatura: -1 },
+  { id: 'Bb', l: 6, alt: -1, armatura: -2 },
+  { id: 'Eb', l: 2, alt: -1, armatura: -3 },
+  { id: 'Ab', l: 5, alt: -1, armatura: -4 },
+  { id: 'Db', l: 1, alt: -1, armatura: -5 },
+  { id: 'Gb', l: 4, alt: -1, armatura: -6 },
+];
+export const SCALA_PER_ID = Object.fromEntries(SCALE.map((sc) => [sc.id, sc]));
+export const nomeScala = (sc, lingua = 'it') => nomeNota(sc.l, lingua, sc.alt);
+export const segniScala = (sc) => (sc.armatura > 0 ? `${sc.armatura}♯` : sc.armatura < 0 ? `${-sc.armatura}♭` : 'nessuna');
+
+// Dove vanno i diesis e i bemolli dell'armatura, in ordine.
+const POSIZIONI_ARMATURA = {
+  violino: { diesis: ['F5', 'C5', 'G5', 'D5', 'A4', 'E5', 'B4'], bemolli: ['B4', 'E5', 'A4', 'D5', 'G4', 'C5', 'F4'] },
+  basso: { diesis: ['F3', 'C3', 'G3', 'D3', 'A2', 'E3', 'B2'], bemolli: ['B2', 'E3', 'A2', 'D3', 'G2', 'C3', 'F2'] },
+};
 
 // Da MIDI a grado, solo per i tasti bianchi (null sui neri).
 export function gradoDaMidi(m) {
@@ -89,24 +133,48 @@ const n = (v) => Math.round(v * 100) / 100;
 
 /**
  * chiavi: ['violino'] | ['basso'] | ['violino', 'basso'] (doppio, con la graffa)
- * note: [{ g, chiave, classe?, etichetta?, dx?, diesis?, tocco? }]  dx in spazi, per affiancare una nota
+ * note: [{ g, chiave, alt?, classe?, etichetta?, dx?, tocco? }]  dx in spazi, per affiancare una nota
+ *   alt: 1 ♯, -1 ♭, 0 naturale. Il segno si disegna solo se l'armatura non lo dice già.
  *   tocco: { id, attiva, etichetta, passo } rende la nota un interruttore (una colonna da toccare)
+ * armatura: numero (+diesis, -bemolli) per tutte le chiavi, o { violino, basso }
  * evidenzia: [{ g, chiave }]  righe da colorare (le note guida)
  * larghezza: in spazi; margine e gap (in spazi) per le note lontane dal pentagramma, vedi MISURE
  */
 export function pentagrammaSVG({
   chiavi = ['violino'], note = [], evidenzia = [], larghezza = 15, titolo = '', margine = SOPRA, gap = GAP,
+  armatura = 0,
 } = {}) {
   const doppio = chiavi.length > 1;
   const sx = (doppio ? 2.6 : 0.8) * SP; // inizio delle righe
-  const W = larghezza * SP;
+  const armaturaDi = (chiave) => (typeof armatura === 'number' ? armatura : armatura[chiave] || 0);
+  const segniArmatura = Math.max(0, ...chiavi.map((c) => Math.abs(armaturaDi(c))));
+
+  // Le alterazioni accanto alle note: quale segno (null = nessuno) e in che colonna,
+  // perché negli accordi i segni di note vicine non si sovrappongano.
+  const segni = note.map((nota) => {
+    const alt = nota.alt || 0;
+    return alt === altInArmatura(armaturaDi(nota.chiave), lettera(nota.g)) ? null : alt;
+  });
+  const colonne = note.map(() => 0);
+  const ordine = note.map((_, i) => i).filter((i) => segni[i] != null).sort((a, b) => note[b].g - note[a].g);
+  ordine.forEach((i, k) => {
+    let c = 0;
+    const vicine = (j) => note[j].chiave === note[i].chiave && (note[j].dx || 0) === (note[i].dx || 0)
+      && Math.abs(note[j].g - note[i].g) < 6 && colonne[j] === c;
+    while (ordine.slice(0, k).some(vicine)) c++;
+    colonne[i] = c;
+  });
+  const colonneMax = Math.max(0, ...ordine.map((i) => colonne[i]));
+
+  const spostamento = (segniArmatura ? (segniArmatura * 1.05 + 1.15) * SP : 0) + colonneMax * 1.2 * SP;
+  const W = larghezza * SP + spostamento;
   const altezzaPent = 4 * SP;
   const H = (margine * 2 + 4 * chiavi.length + (doppio ? gap : 0)) * SP;
   const cima = (i) => margine * SP + i * (4 + gap) * SP;
   const fondo = (i) => cima(i) + altezzaPent;
   const indice = (chiave) => Math.max(0, chiavi.indexOf(chiave));
   const y = (g, chiave) => fondo(indice(chiave)) - (g - CHIAVI[chiave].riga) * (SP / 2);
-  const xNota = sx + 6.2 * SP;
+  const xNota = sx + 6.2 * SP + spostamento;
 
   const parti = [];
 
@@ -143,9 +211,20 @@ export function pentagrammaSVG({
     parti.push(`<path class="pg-chiave" transform="translate(${n(sx + 0.9 * SP)} ${n(y(k.origine, c))}) scale(${S} ${-S})" d="${k.glifo}"/>`);
   });
 
+  // armature
+  chiavi.forEach((c) => {
+    const a = armaturaDi(c);
+    if (!a) return;
+    const posizioni = POSIZIONI_ARMATURA[c][a > 0 ? 'diesis' : 'bemolli'].slice(0, Math.abs(a));
+    posizioni.forEach((pos, i) => {
+      const x = sx + (3.9 + i * 1.05) * SP;
+      parti.push(`<path class="pg-armatura" transform="translate(${n(x)} ${n(y(grado(pos), c))}) scale(${S} ${-S})" d="${a > 0 ? diesis : bemolle}"/>`);
+    });
+  });
+
   // note, con i loro tagli
   const tocchi = [];
-  for (const nota of note) {
+  note.forEach((nota, indiceNota) => {
     const k = CHIAVI[nota.chiave];
     const x = xNota + (nota.dx || 0) * SP;
     const yy = y(nota.g, nota.chiave);
@@ -158,9 +237,11 @@ export function pentagrammaSVG({
     const etichetta = nota.etichetta
       ? `<text x="${n(x + TESTA + 0.9 * SP)}" y="${n(yy + 0.6 * SP)}">${ATTR(nota.etichetta)}</text>`
       : '';
-    const alterazione = nota.diesis
-      ? `<path transform="translate(${n(x - 1.45 * SP)} ${n(yy)}) scale(${S} ${-S})" d="${diesis}"/>`
-      : '';
+    const segno = segni[indiceNota];
+    const glifo = segno === 1 ? diesis : segno === -1 ? bemolle : bequadro;
+    const alterazione = segno == null
+      ? ''
+      : `<path transform="translate(${n(x - (1.45 + colonne[indiceNota] * 1.2) * SP)} ${n(yy)}) scale(${S} ${-S})" d="${glifo}"/>`;
     parti.push(`<g class="pg-nota ${nota.classe || ''}">${linee ? `<g class="pg-tagli">${linee}</g>` : ''}`
       + `${alterazione}<path transform="translate(${n(x)} ${n(yy)}) scale(${S} ${-S})" d="${semibreve}"/>${etichetta}</g>`);
     if (nota.tocco) {
@@ -170,7 +251,7 @@ export function pentagrammaSVG({
         + ` data-id="${ATTR(nota.tocco.id)}" role="checkbox" tabindex="0" aria-checked="${nota.tocco.attiva ? 'true' : 'false'}"`
         + ` aria-label="${ATTR(nota.tocco.etichetta || '')}"/>`);
     }
-  }
+  });
 
   parti.push(...tocchi); // sopra a tutto, per prendere i tocchi
   const label = titolo || (doppio ? 'Pentagramma doppio, chiave di violino e chiave di basso' : `Pentagramma in ${CHIAVI[chiavi[0]].nome}`);
