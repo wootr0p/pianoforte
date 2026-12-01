@@ -1,8 +1,8 @@
 // Pagina di una sezione: ?s=<id>. Giochi in alto, teoria pratica sotto.
 // Le sezioni dell'area riservata si vedono solo dopo la password (vedi catalogo.js).
 
-import { catalogo } from './catalogo.js';
-import { montaPentagrammi } from '../comune/widget-pentagramma.js';
+import { catalogo } from './catalogo.js?v=bfa1973f26';
+import { montaPentagrammi } from '../comune/widget-pentagramma.js?v=bfa1973f26';
 
 const $ = (id) => document.getElementById(id);
 const { SECTIONS, BY_ID, sbloccato } = await catalogo();

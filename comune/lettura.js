@@ -8,11 +8,11 @@
 //    in chiave. La scala può cambiare a ogni esercizio, e in Lettura live le due mani
 //    possono avere la stessa scala o scale diverse.
 
-import { createStore } from './memoria.js';
+import { createStore } from './memoria.js?v=bfa1973f26';
 import {
   noteInGioco, sigla, nomeNota, posizione, pentagrammaSVG, lettera, altInArmatura,
   CHIAVI, MISURE, ESTENSIONI_NOME, SCALE, SCALA_PER_ID, nomeScala, segniScala,
-} from './pentagramma.js';
+} from './pentagramma.js?v=bfa1973f26';
 
 const store = createStore('lettura/v1', {
   nomi: 'it',

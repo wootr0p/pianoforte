@@ -6,7 +6,7 @@
 
 import {
   chiaveViolino, chiaveBasso, semibreve, graffa, diesis, bemolle, bequadro,
-} from './glifi.js';
+} from './glifi.js?v=bfa1973f26';
 
 const LETTERE = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NOMI = {

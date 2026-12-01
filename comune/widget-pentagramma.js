@@ -4,8 +4,8 @@
 // anche alterate (F#4, Bb3). data-armatura: +n diesis o -n bemolli in chiave.
 // È a parte da widgets.js perché serve anche alle sezioni libere.
 
-import { pentagrammaSVG, daSigla, nomeNota } from './pentagramma.js';
-import { impostazioni } from './lettura.js';
+import { pentagrammaSVG, daSigla, nomeNota } from './pentagramma.js?v=bfa1973f26';
+import { impostazioni } from './lettura.js?v=bfa1973f26';
 
 export function pentagramma(el) {
   const chiavi = (el.dataset.chiavi || 'violino').split(/\s+/);

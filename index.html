@@ -14,7 +14,7 @@
   <link rel="icon" href="icone/icona.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
   <link rel="preload" href="comune/font/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="comune/stile.css">
+  <link rel="stylesheet" href="comune/stile.css?v=bfa1973f26">
   <style>
     .hub {
       max-width: 560px;
@@ -251,7 +251,7 @@
   </main>
 
   <script type="module">
-    import { catalogo } from './sezione/catalogo.js';
+    import { catalogo } from './sezione/catalogo.js?v=bfa1973f26';
 
     const $ = (id) => document.getElementById(id);
     const { PARTS, SECTIONS, sbloccato, INTRO, CREDITO } = await catalogo();

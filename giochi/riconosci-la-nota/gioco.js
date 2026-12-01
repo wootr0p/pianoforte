@@ -4,12 +4,12 @@
 
 import {
   pentagrammaSVG, nomeNota, nomiNote, posizione, midiDi, daSigla, CHIAVI, MISURE,
-} from '../../comune/pentagramma.js';
+} from '../../comune/pentagramma.js?v=bfa1973f26';
 import {
   impostazioni, salvaImpostazioni, scegliPesato, segna, secondi, noteDi, conAlterazioni, scegliScala,
   montaSceltaNote,
-} from '../../comune/lettura.js';
-import { createStore } from '../../comune/memoria.js';
+} from '../../comune/lettura.js?v=bfa1973f26';
+import { createStore } from '../../comune/memoria.js?v=bfa1973f26';
 
 const NOTE_PER_SERIE = 20;
 const PAUSA_GIUSTA = 500;

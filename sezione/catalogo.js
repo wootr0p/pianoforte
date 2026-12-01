@@ -2,7 +2,7 @@
 // dell'area riservata solo se sezioni.js si carica (sul sito pubblicato arriva
 // decifrato dal service worker, dopo la password).
 
-import * as libere from './sezioni-libere.js';
+import * as libere from './sezioni-libere.js?v=bfa1973f26';
 
 export async function catalogo() {
   let riservate = null;

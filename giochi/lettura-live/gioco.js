@@ -4,16 +4,16 @@
 
 import {
   pentagrammaSVG, noteInGioco, nomeNota, posizione, daSigla, grado, midiDi, gradoDaMidi, CHIAVI, MISURE, SCALA_PER_ID,
-} from '../../comune/pentagramma.js';
+} from '../../comune/pentagramma.js?v=bfa1973f26';
 import {
   impostazioni, salvaImpostazioni, segna, secondi, idNota, noteDi, scegliScala, montaSceltaNote,
-} from '../../comune/lettura.js';
-import { createStore } from '../../comune/memoria.js';
-import { playNote, unlockAudio } from '../../comune/suono.js';
-import { apriMidi, midiSupportato } from './midi.js';
+} from '../../comune/lettura.js?v=bfa1973f26';
+import { createStore } from '../../comune/memoria.js?v=bfa1973f26';
+import { playNote, unlockAudio } from '../../comune/suono.js?v=bfa1973f26';
+import { apriMidi, midiSupportato } from './midi.js?v=bfa1973f26';
 import {
   apriMicrofono, microfonoSupportato, creaRumore, verifica, livello, coppiaAmbigua, SOGLIA_SUONO, forzaNota,
-} from './ascolto.js';
+} from './ascolto.js?v=bfa1973f26';
 
 const ESERCIZI = 20;
 const DURATE = { facile: 10000, medio: 6000, difficile: 3000 };
